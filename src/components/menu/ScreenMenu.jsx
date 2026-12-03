@@ -259,9 +259,9 @@ export default function ScreenMenu({ onNewGame, gameMode, onChangeGameMode, sett
               <SvgIcon name="help" />
               <span>{bossMode ? 'Boss rules' : 'How to play'}</span>
             </button>
-            <button type="button" className="screen-menu__item screen-menu__item--square" onClick={() => run(toggleFullscreen)} aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}>
+            {import.meta.env.VITE_ANDROID_WRAPPER !== 'true' && <button type="button" className="screen-menu__item screen-menu__item--square" onClick={() => run(toggleFullscreen)} aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}>
               <SvgIcon name="fullscreen" />
-            </button>
+            </button>}
           </div>
         </div>
       )}

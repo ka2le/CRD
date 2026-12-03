@@ -4,6 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "android:build": "node android/build.mjs",
+    "android:lint": "node android/build.mjs lintDebug",
     "dev": "vite",
     "build": "npm run assets:check && vite build",
     "assets:prepare": "node scripts/prepare-images.mjs",

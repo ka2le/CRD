@@ -11,3 +11,7 @@ logs/
 .wrangler/
 .room-test/
 .dev.vars
+
+*.keystore
+*.jks
+*.apk

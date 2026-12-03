@@ -64,3 +64,7 @@ The project keeps game rules and state transitions in reusable JS modules under 
 ## Verification baseline
 
 On 2026-10-19, build/lint/regressions, 14 JS tests (including 144 replays and 802 sampled-root reconstructions), eight Python tests (including checkers and 48 replays), and 200 random episodes pass. Headless includes ordered preparation and actual 21/50 rewards. Rollout pilots also produced 230 decision states and 2,269 candidate targets; they are development data, not held-out strength proof. Earlier smoke/lint findings are historical. See `docs/AI_ENVIRONMENT.md`, `docs/AI_SEARCH.md` and `docs/CURRENT_STATE.md` for limits.
+
+## Android
+
+[Download CRD.apk](https://github.com/ka2le/CRD/releases/latest/download/CRD.apk) · [Android build and usage](android/README.md)
