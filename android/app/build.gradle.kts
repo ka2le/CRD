@@ -32,9 +32,11 @@ android {
         applicationId = "dev.kalle.crd"
         minSdk = 28
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
     }
+    signingConfigs.getByName("debug") { storeFile = rootProject.file(".signing/debug.keystore") }
+    buildTypes.getByName("release") { signingConfig = signingConfigs.getByName("debug"); isDebuggable = false }
     buildFeatures { buildConfig = true }
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/gameAssets"))
     compileOptions {
