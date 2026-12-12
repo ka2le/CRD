@@ -1,3 +1,4 @@
+import { getLanguage, t } from '../../i18n.js'
 import { useState } from 'react'
 import Sheet from './Sheet'
 import './CollectionSheet.css'
@@ -51,19 +52,19 @@ export default function TestDeckSheet({ open, zones = [], editable = false, onSw
       title={onSwitch ? <DeckViewTabs active="test" count={total} onSwitch={(view) => { setSelectedUid(null); onSwitch(view) }} /> : (
         <>
           <SvgIcon name="flask" />
-          <span>Test deck</span>
+          <span>{t('Test deck')}</span>
           <span className="test-deck__total">{total}</span>
         </>
       )}
     >
       <p className={['test-deck__hint', editable ? '' : 'test-deck__hint--locked'].filter(Boolean).join(' ')}>
         {!editable
-          ? 'View only. Rearranging works on your turn (pick, discard or preparation).'
+          ? t('View only. Rearranging works on your turn (pick, discard or preparation).')
           : (selected
-            ? 'Tap another card to swap places with it, or send it to the top of the deck.'
-            : 'Tap a card to select it. Hold to inspect.')}
+            ? t('Tap another card to swap places with it, or send it to the top of the deck.')
+            : t('Tap a card to select it. Hold to inspect.'))}
       </p>
-      <div className="collection__filters" role="tablist" aria-label="Card type">
+      <div className="collection__filters" role="tablist" aria-label={t('Card type')}>
         {[{ key: 'all', label: 'All' }, ...CARD_GROUPS].map((option) => (
           <button
             key={option.key}
@@ -73,7 +74,7 @@ export default function TestDeckSheet({ open, zones = [], editable = false, onSw
             className={filter === option.key ? 'is-on' : ''}
             onClick={() => setFilter(option.key)}
           >
-            {option.label}
+            {t(option.label)}
           </button>
         ))}
       </div>
@@ -86,7 +87,7 @@ export default function TestDeckSheet({ open, zones = [], editable = false, onSw
           return (
           <section key={zone.key} className="test-deck__zone">
             <h3 className="test-deck__zone-title">
-              <span>{zone.label}</span>
+              <span>{zone.key === 'discard' && getLanguage() === 'sv' ? t('Discard pile') : t(zone.label)}</span>
               <span className="test-deck__count">{filter === 'all' ? zone.cards.length : `${shown.length} / ${zone.cards.length}`}</span>
             </h3>
             {shown.length ? (
@@ -104,7 +105,7 @@ export default function TestDeckSheet({ open, zones = [], editable = false, onSw
                   </div>
                 ))}
               </div>
-            ) : <p className="test-deck__empty">{zone.cards.length ? 'None of this type' : 'Empty'}</p>}
+            ) : <p className="test-deck__empty">{zone.cards.length ? t('None of this type') : t('Empty')}</p>}
           </section>
           )
         })}
@@ -114,11 +115,11 @@ export default function TestDeckSheet({ open, zones = [], editable = false, onSw
           <button type="button" className="ui-button ui-button--primary" onClick={handleToTop}
             disabled={selectedZone?.key === 'deck' && selectedZone.cards[0]?.uid === selected}>
             <SvgIcon name="top" />
-            <span>Draw next</span>
+            <span>{t('Draw next')}</span>
           </button>
           <button type="button" className="ui-button" onClick={() => setSelectedUid(null)}>
             <SvgIcon name="close" />
-            <span>Cancel</span>
+            <span>{t('Cancel')}</span>
           </button>
         </div>
       ) : null}

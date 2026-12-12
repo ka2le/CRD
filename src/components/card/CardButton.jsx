@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import './CardButton.css'
 import CardVisual, { CardBack } from './CardVisual'
@@ -211,7 +212,7 @@ export default function CardButton({
       aria-disabled={isDisabled}
       aria-pressed={selected || discardMarked || undefined}
       data-card-uid={card.uid}
-      aria-label={hidden ? 'Hidden card' : card.name}
+      aria-label={hidden ? t('Hidden card') : t(card.name)}
     >
       <span ref={innerRef} className="card__inner">
         <span className="card__face card__face--front">

@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js'
 import './ThresholdCards.css'
 import { GameIcon } from '../ui/GameIcon'
 import { ShieldTab } from './AbilityCards'
@@ -32,8 +33,8 @@ function Columns({ at, children }) {
 // Classic + Tab, class icon on top, bonus written as +N.
 export function ThresholdLedgerCard() {
   return (
-    <div className="sc-card ab-ledger th-card" aria-label="Score card: thresholds">
-      <div className="ab-rules-title">Threshold · bonus after shields</div>
+    <div className="sc-card ab-ledger th-card" aria-label={t('Score card: thresholds')}>
+      <div className="ab-rules-title">{t('Threshold · bonus after shields')}</div>
       {THRESHOLDS.map(({ cls, at, bonus, shield }) => (
         <div key={cls} className="ab-ledger__row">
           <GameIcon name={cls} className={`th-icon sc-${cls}`} />
@@ -50,8 +51,8 @@ export function ThresholdLedgerCard() {
 // Bands + Tab, class icon on top, bonus drawn as hearts.
 export function ThresholdBandsCard() {
   return (
-    <div className="sc-card ab-bands th-card" aria-label="Score card: threshold bands">
-      <div className="ab-rules-title">Threshold · bonus after shields</div>
+    <div className="sc-card ab-bands th-card" aria-label={t('Score card: threshold bands')}>
+      <div className="ab-rules-title">{t('Threshold · bonus after shields')}</div>
       {THRESHOLDS.map(({ cls, short, at, bonus, shield }) => (
         <div key={cls} className={`ab-band ab-band--${short}`}>
           <GameIcon name={cls} className="ab-band__mark" />

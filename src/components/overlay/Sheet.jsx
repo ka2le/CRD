@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js'
 import { useEffect } from 'react'
 import './Sheet.css'
 import { SvgIcon } from '../ui/GameIcon'
@@ -30,7 +31,7 @@ export default function Sheet({ open, onClose, title = null, accent = null, chil
           <span className="sheet__grip" aria-hidden="true" />
           {title ? <div className="sheet__title">{title}</div> : <span />}
           {onClose ? (
-            <button type="button" className="ui-button ui-button--icon sheet__close" onClick={onClose} aria-label="Close">
+            <button type="button" className="ui-button ui-button--icon sheet__close" onClick={onClose} aria-label={t('Close')}>
               <SvgIcon name="close" />
             </button>
           ) : null}

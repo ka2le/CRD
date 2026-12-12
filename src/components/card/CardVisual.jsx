@@ -1,4 +1,6 @@
+import { t } from '../../i18n.js'
 import './CardVisual.css'
+import { ICON_SOURCES } from '../ui/iconSources'
 import { DISPLAY_ICONS, getStatIcon } from './cardData'
 import { getImageUrl } from './imageAssets'
 import { getShieldDamageMultiplier } from '../../game/tabletop'
@@ -7,7 +9,7 @@ function IconToken({ src, alt, className = '' }) {
   // className may carry modifiers such as --up (rotated arrow).
   return (
     <span className={['card-visual__icon-token', className].filter(Boolean).join(' ')}>
-      <img src={getImageUrl(src)} alt={alt} className="card-visual__icon-image" />
+      <img src={getImageUrl(src)} data-icon={alt} alt={t(alt)} className="card-visual__icon-image" />
     </span>
   )
 }
@@ -28,6 +30,9 @@ function renderToken(token, index) {
   return <TextToken key={`${token.value}-${index}`} value={token.value} />
 }
 
+// Printed effects store image URLs. Name their meaning instead of reading
+// the token's position aloud when the card is opened in the inspector.
+const effectNames = new Map(Object.entries(ICON_SOURCES).map(([name, url]) => [url, name]))
 function getCustomEffectTokens(card) {
   const customEffect = card.customEffect ?? []
 
@@ -37,7 +42,9 @@ function getCustomEffectTokens(card) {
     }
 
     if (typeof token === 'string' && token.startsWith('http')) {
-      return { type: 'icon', value: token, alt: `custom-${index}` }
+      const alt = effectNames.get(token) ?? (token.endsWith('card_subtract.png') ? 'discard card'
+        : token.endsWith('cards_return.png') ? 'return cards' : '')
+      return { type: 'icon', value: token, alt }
     }
 
     return { type: 'text', value: String(token) }
@@ -175,7 +182,7 @@ function BossPrint({ card }) {
       </div> : null)}
       {card.bossShield > 0 ? <div><TextToken value={card.bossShield} /><IconToken src={DISPLAY_ICONS.shield} alt="shield points" /></div> : null}
     </div>
-    <div className="card-visual__boss-feed" aria-label={card.bossDescription}>
+    <div className="card-visual__boss-feed" aria-label={t(card.bossDescription)}>
       <TextToken value={filter === 'random' ? '1 ?' : '∀'} />
       {filter === 'critter' ? <IconToken src={getStatIcon('critter')} alt="Critter stats or attacks" />
         : filter === 'attacks' ? <IconToken src={DISPLAY_ICONS.dmg} alt="attacks" />
@@ -272,7 +279,7 @@ export default function CardVisual({ card, hidden = false, charge = null }) {
         {image ? (
           <>
             <img src={image} alt="" className="card-visual__blur" draggable="false" />
-            <img src={image} alt={card.name} className="card-visual__art" draggable="false" />
+            <img src={image} alt={t(card.name)} className="card-visual__art" draggable="false" />
           </>
         ) : <div className="card-visual__placeholder" />}
         {card.copyOverlayImage ? (
@@ -283,7 +290,7 @@ export default function CardVisual({ card, hidden = false, charge = null }) {
         {card.type === 'stat' || card.stats?.length ? <CardStatColumn card={card} /> : null}
         {(card.type === 'action' || card.effect?.shield) && card.id !== 'critter_shield' ? <CardEffectRow card={card} /> : null}
         {card.id === 'discard_for_damage' && card.sacrificedPower > 0 ? (
-          <div className="card-visual__overlay card-visual__stored-power" aria-label={`${card.sacrificedPower} stored power`}>
+          <div className="card-visual__overlay card-visual__stored-power" aria-label={t('{0} stored power', card.sacrificedPower)}>
             <TextToken value={card.sacrificedPower} />
             <IconToken src={DISPLAY_ICONS.dmg} alt="power" />
           </div>

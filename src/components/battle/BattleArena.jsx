@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js'
 import { useEffect, useRef } from 'react'
 import './BattleArena.css'
 import { useCardMotion } from '../animation/CardMotionContext'
@@ -127,12 +128,12 @@ export default function BattleArena({
               type="button"
               className={['ui-button ui-button--icon', speed > 1 ? 'battle-arena__speed--on' : ''].filter(Boolean).join(' ')}
               onClick={onToggleSpeed}
-              aria-label={speed > 1 ? 'Normal speed' : 'Fast forward'}
+              aria-label={speed > 1 ? t('Normal speed') : t('Fast forward')}
               aria-pressed={speed > 1}
             >
               <GameIcon name="fast" />
             </button>
-            <button type="button" className="ui-button ui-button--icon" onClick={onSkip} aria-label="Skip to result">
+            <button type="button" className="ui-button ui-button--icon" onClick={onSkip} aria-label={t('Skip to result')}>
               <SvgIcon name="skip" />
             </button>
           </>

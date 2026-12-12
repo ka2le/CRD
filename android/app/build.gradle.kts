@@ -32,8 +32,8 @@ android {
         applicationId = "dev.kalle.crd"
         minSdk = 28
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.1.2"
     }
     signingConfigs.getByName("debug") { storeFile = rootProject.file(".signing/debug.keystore") }
     buildTypes.getByName("release") { signingConfig = signingConfigs.getByName("debug"); isDebuggable = false }

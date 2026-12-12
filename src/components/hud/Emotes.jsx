@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js'
 import { useEffect, useRef, useState } from 'react'
 import './Emotes.css'
 import { EMOTES, getEmote } from '../../network/emotes'
@@ -35,14 +36,14 @@ export function EmotePicker({ onSend, disabled = false }) {
   return (
     <span ref={rootRef} className="emote-picker">
       <button type="button" className={['emote-picker__toggle', open ? 'is-open' : ''].filter(Boolean).join(' ')}
-        disabled={disabled} aria-label="Send an emote" aria-expanded={open} title="Emotes"
+        disabled={disabled} aria-label={t('Send an emote')} aria-expanded={open} title={t('Emotes')}
         onClick={() => setOpen((value) => !value)}>
         <SmileIcon />
       </button>
       {open ? (
-        <span className="emote-picker__grid" role="menu" aria-label="Emotes">
+        <span className="emote-picker__grid" role="menu" aria-label={t('Emotes')}>
           {EMOTES.map((emote) => (
-            <button key={emote.id} type="button" role="menuitem" title={emote.label} aria-label={emote.label}
+            <button key={emote.id} type="button" role="menuitem" title={t(emote.label)} aria-label={t(emote.label)}
               className={['emote-picker__item', emote.text ? 'emote-picker__item--text' : ''].filter(Boolean).join(' ')}
               onClick={() => { if (onSend(emote.id) !== false) setOpen(false) }}>
               {emote.glyph}
@@ -72,7 +73,7 @@ export function EmoteBubble({ emote, side }) {
   if (!data) return null
   return (
     <span key={emote.key} className={['emote-bubble', `emote-bubble--${side}`, data.text ? 'emote-bubble--text' : ''].filter(Boolean).join(' ')}
-      role="status" aria-label={data.label}>
+      role="status" aria-label={t(data.label)}>
       {data.glyph}
     </span>
   )

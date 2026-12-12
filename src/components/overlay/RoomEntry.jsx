@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import TurnstileGate from './TurnstileGate'
 import './RoomSheet.css'
@@ -27,9 +28,9 @@ export default function RoomEntry({ room }) {
     return () => { cancelled = true }
   }, [request.endpoint, enter])
   return <div className="room-entry ui-panel" role="status">
-    <span>{error || (request.id ? 'Joining your friend…' : 'Creating your room…')}</span>
+    <span>{t(error) || (request.id ? t('Joining your friend…') : t('Creating your room…'))}</span>
     {config?.siteKey && !config.localTesting && !error ? <TurnstileGate siteKey={config.siteKey} onToken={enter} onError={setError} /> : null}
-    {error ? <button className="ui-button" onClick={() => { room.client.cancelEntry(); room.client.requestEntry(request.id, request.endpoint) }}>Retry</button> : null}
-    <button className="ui-button ui-button--icon" aria-label="Cancel room connection" onClick={() => room.client.cancelEntry()}>×</button>
+    {error ? <button className="ui-button" onClick={() => { room.client.cancelEntry(); room.client.requestEntry(request.id, request.endpoint) }}>{t('Retry')}</button> : null}
+    <button className="ui-button ui-button--icon" aria-label={t('Cancel room connection')} onClick={() => room.client.cancelEntry()}>×</button>
   </div>
 }

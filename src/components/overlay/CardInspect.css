@@ -5,6 +5,8 @@
   display: grid;
   place-items: center;
   padding: 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: rgba(3, 6, 12, 0.82);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -98,6 +100,16 @@
   color: var(--t1);
   font-family: var(--font);
   font-size: 0.75rem;
+}
+
+/* Leave room for long rules beside the card on short landscape screens. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .card-inspect__stage {
+    grid-template-columns: auto minmax(0, 420px);
+    align-items: center;
+  }
+
+  .card-inspect__info { max-width: 100%; }
 }
 
 @keyframes inspect-fade {

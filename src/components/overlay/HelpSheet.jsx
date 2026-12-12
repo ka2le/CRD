@@ -1,3 +1,5 @@
+import { t } from '../../i18n.js'
+import { isPreBattleActivatableCard } from '../../game/preBattle'
 import { isMainAbilityRules, normalizeTabletopRules } from '../../game/tabletop'
 import { useMemo, useState } from 'react'
 import './HelpSheet.css'
@@ -8,7 +10,7 @@ import { useCardInspect } from './inspectContext'
 import { Crown } from './AbilityCards'
 import { GameIcon, SvgIcon } from '../ui/GameIcon'
 import { getRulesText } from './rulesText'
-import { getRulesTitle, getRulesCards, getHandBuildingFacts, getMainAbilityNotes, getShieldCosts, getMainShieldText, MONSTER_RULES_TEXT } from './rulesPresentation'
+import { getRulesTitle, getRulesCards, getHandBuildingFacts, getMainAbilityNotes, getShieldCosts, getShieldRuleText, getMainShieldText, MONSTER_RULES_TEXT } from './rulesPresentation'
 import { TABLETOP_THRESHOLDS, MAIN_ABILITY_RULES, PERFECT_BALANCE_BONUS } from '../../game/tabletop'
 
 const ROUNDS = [1, 2, 3, 4, 5, 6]
@@ -82,7 +84,7 @@ const CLASS_ORDER = ['critter', 'robot', 'dragon', 'monster']
 function specialRank(card) {
   if (card.effect?.dmgType) return CLASS_ORDER.indexOf(card.effect.dmgType) + (card.id === 'devour' ? 0.5 : 0)
   if (card.effect?.shield) return 20
-  return getCardSummary(card).timing === 'Before battle' ? 30 : 10
+  return isPreBattleActivatableCard(card) ? 30 : 10
 }
 
 function SpecialCards({ cards }) {
@@ -91,7 +93,7 @@ function SpecialCards({ cards }) {
     .sort((a, b) => specialRank(a) - specialRank(b) || a.id.localeCompare(b.id))
   return (
     <section className="help__block">
-      <h3 className="help__heading"><GameIcon name="star" />Special cards<span className="help__count">{specials.length}</span></h3>
+      <h3 className="help__heading"><GameIcon name="star" />{t('Special cards')}<span className="help__count">{specials.length}</span></h3>
       <div className="help__specials">
         {specials.map((card) => {
           const { timing, text } = getCardSummary(card)
@@ -99,7 +101,7 @@ function SpecialCards({ cards }) {
             <button key={card.id} type="button" className="help__special" data-help-card={card.id} onClick={() => inspect?.(card, [])}>
               <span className="help__special-card"><CardVisual card={card} /></span>
               <span className="help__special-text">
-                <span className={['help__special-timing', timing === 'Before battle' ? 'is-prep' : '', card.effect?.shield ? 'is-shield' : ''].filter(Boolean).join(' ')}>{timing}</span>
+                <span className={['help__special-timing', isPreBattleActivatableCard(card) ? 'is-prep' : '', card.effect?.shield ? 'is-shield' : ''].filter(Boolean).join(' ')}>{timing}</span>
                 <span>{text}</span>
               </span>
             </button>
@@ -131,18 +133,18 @@ export function AbilitiesMainHelp({ rules }) {
           <span className="help__op">=</span>
           <span className="help__chip help__chip--damage">4 <GameIcon name="damage" /></span>
         </div>
-        <p className="help__caption">Each attack gives 1 power per matching stat, Ultimates 2. Add up all attacks.</p>
+        <p className="help__caption">{t('Each attack gives 1 power per matching stat, Ultimates 2. Add up all attacks.')}</p>
       </section>
 
       <section className="help__block">
         <div className="help__equation help__equation--score">
-          <span className="help__term"><span className="help__chip help__chip--damage"><GameIcon name="damage" /></span><small>power</small></span>
+          <span className="help__term"><span className="help__chip help__chip--damage"><GameIcon name="damage" /></span><small>{t('power')}</small></span>
           <span className="help__op">+</span>
-          <span className="help__term"><span className="help__chip help__chip--bonus">+{PERFECT_BALANCE_BONUS}</span><small>balance</small></span>
+          <span className="help__term"><span className="help__chip help__chip--bonus">+{PERFECT_BALANCE_BONUS}</span><small>{t('balance')}</small></span>
           <span className="help__op">−</span>
-          <span className="help__term"><span className="help__chip help__chip--shield"><GameIcon name="shield" /></span><small>enemy shields</small></span>
+          <span className="help__term"><span className="help__chip help__chip--shield"><GameIcon name="shield" /></span><small>{t('enemy shields')}</small></span>
           <span className="help__op">=</span>
-          <span className="help__term"><span className="help__chip help__chip--score"><GameIcon name="damage" /></span><small>score</small></span>
+          <span className="help__term"><span className="help__chip help__chip--score"><GameIcon name="damage" /></span><small>{t('score')}</small></span>
         </div>
         <p className="help__caption">{getMainShieldText(rules)}</p>
       </section>
@@ -153,13 +155,13 @@ export function AbilitiesMainHelp({ rules }) {
             <div key={cls} className={`help__ability help__ability--${cls}`}>
               <span className="help__lane-icon"><GameIcon name={cls} /></span>
               <ShieldCost value={costs[cls]} />
-              <span className="help__ability-name">{name}</span>
+              <span className="help__ability-name">{t(name)}</span>
               <span className="help__ability-rule">{rule}</span>
               <span className="help__ability-note">{notes[cls]}</span>
             </div>
           ))}
         </div>
-        <p className="help__caption">Your largest typed damage contribution sets your main faction, shield cost and ability. If tied, tap a highlighted card and choose among tied factions. With no typed damage, choose any faction, even at zero power. One of Each deals neutral damage.</p>
+        <p className="help__caption">{t('Your largest typed damage contribution sets your main faction, shield cost and ability. If tied, tap a highlighted card and choose among tied factions. With no typed damage, choose any faction, even at zero power. One of Each deals neutral damage.')}</p>
       </section>
 
     </>
@@ -173,46 +175,48 @@ export default function HelpSheet({ open, onClose, tabletop = false, mode, poolM
 
 function RulesHelp({ open, onClose, tabletop, mode, poolMode, wildDeck, monsterDeck, secretCard }) {
   const [copyStatus, setCopyStatus] = useState('')
-  const rulesText = useMemo(() => getRulesText(tabletop, mode, poolMode, { wildDeck, monsterDeck, secretCard }), [tabletop, mode, poolMode, wildDeck, monsterDeck, secretCard])
+  const rulesText = () => getRulesText(tabletop, mode, poolMode, { wildDeck, monsterDeck, secretCard })
   const cards = useMemo(() => getRulesCards({ tabletop, mode: poolMode, wildDeck, monsterDeck }), [tabletop, poolMode, wildDeck, monsterDeck])
   const handFacts = getHandBuildingFacts(tabletop, mode, { poolMode, wildDeck, secretCard })
   async function copyRules() {
     try {
-      await navigator.clipboard.writeText(rulesText)
+      await navigator.clipboard.writeText(rulesText())
       setCopyStatus('Copied!')
     } catch {
       setCopyStatus('Select and copy the rules below.')
     }
   }
   const abilitiesMain = isMainAbilityRules(tabletop)
-  const shieldCosts = getShieldCosts(tabletop)
   return (
     <Sheet open={open} onClose={onClose} title={<><SvgIcon name="help" /><span>{getRulesTitle(tabletop)}</span></>}>
       <div className="help">
         <div className="help__copy">
-          <button type="button" className="ui-button" onClick={copyRules}>Copy rules</button>
-          <span role="status">{copyStatus}</span>
+          <button type="button" className="ui-button" onClick={copyRules}>{t('Copy rules')}</button>
+          <span role="status">{t(copyStatus)}</span>
         </div>
-        {copyStatus === 'Select and copy the rules below.' ? <textarea aria-label="Rules to copy" readOnly value={rulesText} onFocus={(event) => event.target.select()} rows={10} /> : null}
+        {copyStatus === 'Select and copy the rules below.' ? <textarea aria-label={t('Rules to copy')} readOnly value={rulesText()} onFocus={(event) => event.target.select()} rows={10} /> : null}
         <section className="help__block help__facts">
           {handFacts.map(({ icon, text }) => <div className="help__fact" key={text}><span className="help__chip"><GameIcon name={icon} /></span><span>{text}</span></div>)}
-          {tabletop === 'monsters' && <div className="help__fact"><span className="help__chip"><GameIcon name="monster" /></span><span>{MONSTER_RULES_TEXT}</span></div>}
+          {tabletop === 'monsters' && <div className="help__fact"><span className="help__chip"><GameIcon name="monster" /></span><span>{t(MONSTER_RULES_TEXT)}</span></div>}
         </section>
         {abilitiesMain ? <AbilitiesMainHelp rules={tabletop} /> : tabletop ? <section className="help__block help__facts">
-          <div className="help__fact"><GameIcon name="damage" /><span>Each ordinary attack gives 1 power per matching stat. Add all attacks.</span></div>
-          <div className="help__fact"><GameIcon name="star" /><span>Your largest class contribution is your main damage type. If tied, tap a highlighted card before battle. Neutral-only power uses Robot.</span></div>
-          <div className="help__fact"><GameIcon name="shield" /><span>Each enemy shield removes {shieldCosts.critter} Critter power, {shieldCosts.robot} Robot power or {shieldCosts.dragon} Dragon power. Power stops at zero.</span></div>
+          <div className="help__fact"><GameIcon name="damage" /><span>{t('Each ordinary attack gives 1 power per matching stat. Add all attacks.')}</span></div>
+          <div className="help__fact"><GameIcon name="star" /><span>{t('Your largest class contribution is your main damage type. If tied, tap a highlighted card before battle. Neutral-only power uses Robot.')}</span></div>
+          <div className="help__fact"><GameIcon name="shield" /><span>{getShieldRuleText(tabletop)}</span></div>
           {tabletop === 'abilities-prototype' ? <>
-            <div className="help__fact"><GameIcon name="critter" /><span>Adapt: the Critter stat on one stat card becomes a Critter attack, used automatically when it scores more. Other stats on that card stay.</span></div>
-            <div className="help__fact"><GameIcon name="robot" /><span>Perfect Balance: with Robots as main faction, as many Robot stats as Robot attacks (at least one each) adds +3 after shields. Robot Ultimate counts as two attacks; Critter * Robot * Dragon counts as one Robot attack if it deals damage.</span></div>
-            <div className="help__fact"><GameIcon name="dragon" /><span>Overwhelming: Dragon power of 7 or more gains one extra Dragon stat before shields.</span></div>
-            <div className="help__fact"><GameIcon name="damage" /><span>Power − shields + Perfect Balance = score. Higher wins; equal scores tie.</span></div>
-            <div className="help__fact"><GameIcon name="star" /><span>Chameleon lets you choose any main faction: tap it, then a faction icon. Ultimates, including Devour: 2 per matching stat. Bite: 1.</span></div>
+            <div className="help__fact"><GameIcon name="critter" /><span>{t('Adapt: the Critter stat on one stat card becomes a Critter attack, used automatically when it scores more. Other stats on that card stay.')}</span></div>
+            <div className="help__fact"><GameIcon name="robot" /><span>{t('Perfect Balance: with Robots as main faction, as many Robot stats as Robot attacks (at least one each) adds +3 after shields. Robot Ultimate counts as two attacks; Critter * Robot * Dragon counts as one Robot attack if it deals damage.')}</span></div>
+            <div className="help__fact"><GameIcon name="dragon" /><span>{t('Overwhelming: Dragon power of 7 or more gains one extra Dragon stat before shields.')}</span></div>
+            <div className="help__fact"><GameIcon name="damage" /><span>{t('Power − shields + Perfect Balance = score. Higher wins; equal scores tie.')}</span></div>
+            <div className="help__fact"><GameIcon name="star" /><span>{t('Chameleon lets you choose any main faction: tap it, then a faction icon. Ultimates, including Devour: 2 per matching stat. Bite: 1.')}</span></div>
           </> : <>
-            <div className="help__fact"><GameIcon name="critter" /><span>After shields, your main faction earns one bonus: Critter +{TABLETOP_THRESHOLDS.critter.bonus} at {TABLETOP_THRESHOLDS.critter.at} power, Robot +{TABLETOP_THRESHOLDS.robot.bonus} at {TABLETOP_THRESHOLDS.robot.at}, Dragon +{TABLETOP_THRESHOLDS.dragon.bonus} at {TABLETOP_THRESHOLDS.dragon.at}.</span></div>
-            <div className="help__fact"><GameIcon name="damage" /><span>Base − shields + bonus = score. Higher wins; equal scores tie.</span></div>
-            <div className="help__fact"><GameIcon name="arrow" className="g-icon--up" /><span>Shortcut grants your main faction bonus even below its threshold, with positive power. Chameleon lets you choose any main faction: tap it, then a faction icon.</span></div>
-            <div className="help__fact"><GameIcon name="star" /><span>Ultimates, including Devour: 2 per matching stat. Bite: 1. The 2* card doubles your main faction bonus after shields; copies stack. Devour also offers a Dragon-type option. Hold a card for its full rule.</span></div>
+            <div className="help__fact"><GameIcon name="critter" /><span>{t('After shields, your main faction earns one bonus: Critter +{0} at {1} power, Robot +{2} at {3}, Dragon +{4} at {5}.',
+              TABLETOP_THRESHOLDS.critter.bonus, TABLETOP_THRESHOLDS.critter.at,
+              TABLETOP_THRESHOLDS.robot.bonus, TABLETOP_THRESHOLDS.robot.at,
+              TABLETOP_THRESHOLDS.dragon.bonus, TABLETOP_THRESHOLDS.dragon.at)}</span></div>
+            <div className="help__fact"><GameIcon name="damage" /><span>{t('Base − shields + bonus = score. Higher wins; equal scores tie.')}</span></div>
+            <div className="help__fact"><GameIcon name="arrow" className="g-icon--up" /><span>{t('Shortcut grants your main faction bonus even below its threshold, with positive power. Chameleon lets you choose any main faction: tap it, then a faction icon.')}</span></div>
+            <div className="help__fact"><GameIcon name="star" /><span>{t('Ultimates, including Devour: 2 per matching stat. Bite: 1. The 2* card doubles your main faction bonus after shields; copies stack. Devour also offers a Dragon-type option. Hold a card for its full rule.')}</span></div>
           </>}
         </section> : <>
         <section className="help__block">
@@ -230,7 +234,7 @@ function RulesHelp({ open, onClose, tabletop, mode, poolMode, wildDeck, monsterD
               </div>
             ))}
           </div>
-          <p className="help__caption">Attacks fire on their rounds and hit for damage * your matching stats.</p>
+          <p className="help__caption">{t('Attacks fire on their rounds and hit for damage * your matching stats.')}</p>
         </section>
 
         <section className="help__block help__equation">
@@ -246,20 +250,20 @@ function RulesHelp({ open, onClose, tabletop, mode, poolMode, wildDeck, monsterD
           {!tabletop ? <>
           <div className="help__fact">
             <span className="help__chip help__chip--shield"><GameIcon name="shield" /></span>
-            <span>Blocks damage on the round it fires.</span>
+            <span>{t('Blocks damage on the round it fires.')}</span>
           </div>
           <div className="help__fact">
             <span className="help__chip help__chip--damage">21 <GameIcon name="damage" /></span>
-            <span>Taken = defeat. Both at once: more damage dealt wins.</span>
+            <span>{t('Taken = defeat. Both at once: more damage dealt wins.')}</span>
           </div>
           <div className="help__fact">
             <span className="help__chip help__chip--special"><GameIcon name="star" /></span>
-            <span>Glowing specials can be used before the battle.</span>
+            <span>{t('Glowing specials can be used before the battle.')}</span>
           </div>
-          </> : <div className="help__fact"><span className="help__chip help__chip--special"><GameIcon name="star" /></span><span>Use specials before battle, or press Battle to finish preparation.</span></div>}
+          </> : <div className="help__fact"><span className="help__chip help__chip--special"><GameIcon name="star" /></span><span>{t('Use specials before battle, or press Battle to finish preparation.')}</span></div>}
           <div className="help__fact help__fact--tip">
             <span className="help__chip"><SvgIcon name="eye" /></span>
-            <span>Hold or right-click any card to inspect it.</span>
+            <span>{t('Hold or right-click any card to inspect it.')}</span>
           </div>
         </section>
         <SpecialCards cards={cards} />

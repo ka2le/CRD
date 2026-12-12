@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import './ScoreSheet.css'
 import Sheet from './Sheet'
@@ -86,7 +87,7 @@ export default function ScoreSheet({ open, onClose, tabletop = false }) {
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title={<><GameIcon name="star" /><span>Score cards{tabletop ? ` · ${getRulesTitle(tabletop)}` : ' · Tabletop rules'}</span></>} className="score-sheet" placement="top">
+    <Sheet open={open} onClose={onClose} title={<><GameIcon name="star" /><span>{t('Score cards')} · {tabletop ? getRulesTitle(tabletop) : t('Tabletop rules')}</span></>} className="score-sheet" placement="top">
       <div
         ref={trackRef}
         className={['score-sheet__track', sideBySide ? 'is-side' : 'is-carousel'].join(' ')}
@@ -109,7 +110,7 @@ export default function ScoreSheet({ open, onClose, tabletop = false }) {
               type="button"
               role="tab"
               aria-selected={active === index}
-              aria-label={`Card ${index + 1}`}
+              aria-label={t('Card {0}', index + 1)}
               className={active === index ? 'is-on' : ''}
               onClick={() => goTo(index)}
             />

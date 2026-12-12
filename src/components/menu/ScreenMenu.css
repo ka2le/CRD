@@ -29,7 +29,7 @@
   right: 0;
   display: grid;
   gap: 8px;
-  width: min(260px, calc(100vw - 20px));
+  width: min(max(260px, 16.25rem), calc(100vw - 20px));
   padding: 10px;
   border-radius: 10px;
   background: var(--surface-hi);
@@ -83,7 +83,8 @@
   padding: 0 10px;
   font-size: 0.78rem;
   letter-spacing: 0.02em;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .screen-menu__item--square {
@@ -254,4 +255,32 @@
 /* Lift the rail that holds an open menu above the other rail (both sit at z-index 5). */
 .side-rail:has(.screen-menu__popover) {
   z-index: 60;
+}
+
+.screen-menu__preferences > summary {
+  padding: 11px 12px;
+  color: var(--t1);
+  font-size: .8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.screen-menu__preferences > summary:focus-visible {
+  outline: 2px solid var(--brass-hi);
+  border-radius: 7px;
+}
+
+.screen-menu__group .screen-menu__segmented button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.screen-menu__segmented--three button {
+  gap: 4px;
+  padding-inline: 3px;
+}
+
+.screen-menu__game-controls,
+.screen-menu__select select,
+.screen-menu__row > button {
+  min-width: 0;
 }

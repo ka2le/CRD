@@ -57,13 +57,17 @@ class MainActivity : ComponentActivity() {
                 inspect.click();
                 return true;
               }
-              const close = [...document.querySelectorAll('.sheet')].at(-1)?.querySelector('button[aria-label="Close"]');
+              const close = [...document.querySelectorAll('.sheet')].at(-1)?.querySelector('.sheet__close');
               if (close) {
                 close.click();
                 return true;
               }
               if (document.querySelector('.screen-menu__popover')) {
-                document.querySelector('[aria-label="Open menu"]')?.click();
+                const preferences = document.querySelector('.screen-menu__preferences[open]');
+                if (preferences) {
+                  preferences.open = false;
+                  preferences.querySelector('summary')?.focus();
+                } else document.querySelector('.screen-menu__trigger')?.click();
                 return true;
               }
               return false;
@@ -96,6 +100,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private var gameView: WebView? = null
+
+    // Mirror the game's explicit choice for messages shown while WebView is unavailable.
+    private val displayPreferences by lazy { getSharedPreferences("display", MODE_PRIVATE) }
+    private fun ui(english: String, swedish: String) =
+        if (displayPreferences.getString("language", "en") == "sv") swedish else english
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -148,7 +157,7 @@ class MainActivity : ComponentActivity() {
                 if (request.isForMainFrame && request.url.scheme in setOf("https", "http", "mailto")) {
                     try { startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
                     catch (_: ActivityNotFoundException) {
-                        Toast.makeText(this@MainActivity, "No app can open this link", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@MainActivity, ui("No app can open this link", "Ingen app kan öppna den här länken"), Toast.LENGTH_SHORT).show()
                     }
                 }
                 return request.isForMainFrame
@@ -157,10 +166,10 @@ class MainActivity : ComponentActivity() {
                 if (isGame(Uri.parse(url))) view.evaluateJavascript(NATIVE_SCRIPT, null)
             }
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                if (request.isForMainFrame) showRecovery("CRD could not open the bundled game.")
+                if (request.isForMainFrame) showRecovery(ui("CRD could not open the bundled game.", "CRD kunde inte öppna det inbyggda spelet."))
             }
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-                showRecovery("CRD's game view stopped. Reopen your saved game.")
+                showRecovery(ui("CRD's game view stopped. Reopen your saved game.", "Spelvyn i CRD har stängts. Öppna ditt sparade spel igen."))
                 return true
             }
         }
@@ -177,14 +186,21 @@ class MainActivity : ComponentActivity() {
                 val result = JSONObject().put("id", command.optInt("id"))
                 try {
                     when (command.optString("type")) {
+                        "language" -> {
+                            val language = command.optString("text")
+                            if (language == "en" || language == "sv") {
+                                displayPreferences.edit().putString("language", language).apply()
+                            }
+                            return@addWebMessageListener
+                        }
                         "copy" -> getSystemService(ClipboardManager::class.java)
                             .setPrimaryClip(ClipData.newPlainText("CRD", command.optString("text")))
-                        "print" -> getSystemService(PrintManager::class.java).print("CRD collection",
-                            view.createPrintDocumentAdapter("CRD collection"), PrintAttributes.Builder().build())
-                        else -> result.put("error", "Unknown game action")
+                        "print" -> getSystemService(PrintManager::class.java).print(ui("CRD collection", "CRD-samling"),
+                            view.createPrintDocumentAdapter(ui("CRD collection", "CRD-samling")), PrintAttributes.Builder().build())
+                        else -> result.put("error", ui("Unknown game action", "Okänd spelåtgärd"))
                     }
                 } catch (error: Exception) {
-                    result.put("error", error.message ?: "Android could not complete this action")
+                    result.put("error", error.message ?: ui("Android could not complete this action", "Android kunde inte slutföra åtgärden"))
                 }
                 reply.postMessage(result.toString())
             }
@@ -220,7 +236,7 @@ class MainActivity : ComponentActivity() {
             setPadding(32, 32, 32, 32)
             setBackgroundColor(Color.rgb(13, 22, 38))
             addView(TextView(context).apply { text = message; setTextColor(Color.rgb(216, 188, 131)); textSize = 18f })
-            addView(Button(context).apply { text = "Reopen game"; setOnClickListener { createGameView(); enterFullscreen() } })
+            addView(Button(context).apply { text = ui("Reopen game", "Öppna spelet igen"); setOnClickListener { createGameView(); enterFullscreen() } })
         }
         setContentView(panel)
     }

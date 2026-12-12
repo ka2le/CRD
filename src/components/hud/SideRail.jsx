@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js'
 import './SideRail.css'
 import { GameIcon } from '../ui/GameIcon'
 import { CLASS_KEYS } from '../ui/iconSources'
@@ -11,7 +12,7 @@ export function StatChips({ stats = {}, compact = false }) {
         const value = stats?.[key] ?? 0
         return (
           <span key={key} className={['stat-chip', `stat-chip--${key}`, value === 0 ? 'stat-chip--zero' : ''].filter(Boolean).join(' ')}>
-            <GameIcon name={key} title={key} />
+            <GameIcon name={key} title={t(key)} />
             <span key={value} className="stat-chip__value">{value}</span>
           </span>
         )
@@ -22,7 +23,7 @@ export function StatChips({ stats = {}, compact = false }) {
 
 export function AverageChip({ value, tabletop = false }) {
   return (
-    <span className="avg-chip" title={tabletop ? 'Base power before shields and bonus' : 'Average damage per round'}>
+    <span className="avg-chip" title={tabletop ? t('Base power before shields and bonus') : t('Average damage per round')}>
       <GameIcon name="damage" />
       <span key={formatAverage(value)} className="avg-chip__value">{formatAverage(value)}</span>
     </span>
@@ -31,7 +32,7 @@ export function AverageChip({ value, tabletop = false }) {
 
 export function Pips({ total, current, done = 0, side = 'neutral' }) {
   return (
-    <span className={`pips pips--${side}`} aria-label={`${Math.min(current, total)} of ${total}`}>
+    <span className={`pips pips--${side}`} aria-label={t('{0} of {1}', Math.min(current, total), total)}>
       {Array.from({ length: total }).map((_, index) => (
         <span
           key={index}
@@ -49,7 +50,7 @@ export function Pips({ total, current, done = 0, side = 'neutral' }) {
 export function ThinkingDots({ progress = null }) {
   const stage = progress === null ? null : Math.min(2, Math.floor(Math.max(0, progress) * 3))
   return (
-    <span className={`thinking-dots${stage === null ? '' : ' thinking-dots--progress'}`} aria-label={stage === 2 ? 'Finishing' : 'Thinking'}>
+    <span className={`thinking-dots${stage === null ? '' : ' thinking-dots--progress'}`} aria-label={stage === 2 ? t('Finishing') : t('Thinking')}>
       {[0, 1, 2].map((index) => <span key={index} className={stage === null ? undefined : index < stage ? 'is-done' : index === stage ? 'is-current' : undefined} />)}
     </span>
   )

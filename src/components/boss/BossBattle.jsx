@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js'
 import { useEffect, useMemo, useReducer, useState } from 'react'
 import { BOSSES, BOSS_SAVE_VERSION, BOSS_STORAGE, bossCard, bossDefinition, bossHand, bossReducer, createBossRun, matchesBossFilter, bossOptions, bossPackSize, bossDraftRows, bossToolCharges, bossCanSwitchLatest, bossPocketCard, bossPocketWindow } from '../../game/bossBattle'
 import BossOptions from './BossOptions'
@@ -62,7 +63,7 @@ export default function BossBattle({ onExit }) {
   const options = bossOptions(state)
   const separate = options.draftMode === 'separate'
   const rows = bossDraftRows(state)
-  const ruleSummary = `${separate ? 'Separate 4-card packs' : 'Shared packs'} · ${options.rounds} rounds · ${options.absorption === 'all' ? 'all leftovers' : 'boss filter'} · ${options.weakerBonus ? 'lower ×2' : 'powers added'}`
+  const ruleSummary = t('{0} · {1} rounds · {2} · {3}', separate ? t('Separate 4-card packs') : t('Shared packs'), options.rounds, options.absorption === 'all' ? t('all leftovers') : t('boss filter'), options.weakerBonus ? t('lower ×2') : t('powers added'))
   const drafting = state.phase === 'draft'
   const preparing = state.phase === 'prepare'
   const setup = state.phase === 'setup'
@@ -181,21 +182,21 @@ export default function BossBattle({ onExit }) {
   }
 
   const accepting = pending || ['refresh', 'swap'].includes(target?.kind)
-  const primaryLabel = accepting ? 'Accept' : setup ? 'Draft' : state.phase === 'collect' ? 'Absorb'
-    : state.phase === 'collected' ? (state.pack === options.rounds ? 'Prepare' : 'Next pack')
-      : preparing ? needsType ? 'Choose faction' : 'Ready' : state.phase === 'result' ? (result.winner !== 'team' ? 'Try again' : allCleared ? 'New run' : 'Next boss') : 'Pick a card'
+  const primaryLabel = accepting ? t('Accept') : setup ? t('Draft') : state.phase === 'collect' ? t('Absorb')
+    : state.phase === 'collected' ? (state.pack === options.rounds ? t('Prepare') : t('Next pack'))
+      : preparing ? needsType ? t('Choose faction') : t('Ready') : state.phase === 'result' ? (result.winner !== 'team' ? t('Try again') : allCleared ? t('New run') : t('Next boss')) : t('Pick a card')
   const primaryDisabled = counting || drafting && !target || target?.kind === 'refresh' && selected.length !== 1 ||
     target?.kind === 'swap' && selected.length !== 2 || preparing && !target && (Boolean(prepTarget)
       || (pending ? pending.remaining !== null && discardSelections[seat].length !== pending.remaining : false))
   const currentSeat = target ? seat : drafting ? state.turns[0] : preparing ? seat : null
-  const turnLabel = currentSeat === null || currentSeat === undefined ? '' : `Player ${currentSeat + 1}’s Turn`
-  const instruction = target?.kind === 'refresh' ? 'Choose a card to refresh' : target?.kind === 'swap' ? 'Choose one card from each hand'
-    : target?.kind === 'pocket-exchange' ? bossPocketWindow(state, seat) === 'hand' ? 'Choose a hand card for Pocket' : 'Choose a pack card for Pocket'
-    : prepTarget?.kind === 'copy' ? 'Choose a Copy target'
-      : pending ? `Discard ${pending.remaining === null ? 'any cards' : pending.remaining}`
-        : needsType ? 'Choose your main damage type: tap a highlighted card'
-          : state.phase === 'collected' && state.pack === options.rounds && options.pockets ? 'Final Pocket exchanges' : ''
-  const outcome = result?.winner === 'team' ? 'Victory' : result?.winner === 'boss' ? 'Defeat' : 'Draw'
+  const turnLabel = currentSeat === null || currentSeat === undefined ? '' : t('Player {0}’s Turn', currentSeat + 1)
+  const instruction = target?.kind === 'refresh' ? t('Choose a card to refresh') : target?.kind === 'swap' ? t('Choose one card from each hand')
+    : target?.kind === 'pocket-exchange' ? bossPocketWindow(state, seat) === 'hand' ? t('Choose a hand card for Pocket') : t('Choose a pack card for Pocket')
+    : prepTarget?.kind === 'copy' ? t('Choose a Copy target')
+      : pending ? t('Discard {0}', pending.remaining === null ? t('any cards') : pending.remaining)
+        : needsType ? t('Choose your main damage type: tap a highlighted card')
+          : state.phase === 'collected' && state.pack === options.rounds && options.pockets ? t('Final Pocket exchanges') : ''
+  const outcome = result?.winner === 'team' ? t('Victory') : result?.winner === 'boss' ? t('Defeat') : t('Draw')
 
   return <div className={`app-shell boss-shell${state.phase === 'result' ? ' boss-shell--result' : ''}`}>
     <header className="boss-header">
@@ -208,16 +209,16 @@ export default function BossBattle({ onExit }) {
     </header>
 
     {setup ? <main className="boss-setup">
-      <button className="boss-rule-summary" onClick={() => setPanel('options')}>{ruleSummary} <span>· Options</span></button>
-      <div className="boss-choices" role="group" aria-label="Choose a boss">
+      <button className="boss-rule-summary" onClick={() => setPanel('options')}>{ruleSummary} <span>{t('· Options')}</span></button>
+      <div className="boss-choices" role="group" aria-label={t('Choose a boss')}>
         {BOSSES.map(b => <div key={b.id} className="boss-choice">
           <CardButton card={bossCard(b.id, options)} animateMotion={false} selected={b.id === state.bossId} onToggle={() => newEncounter(b.id)} />
           <span>{b.name}{state.cleared.includes(b.id) ? ' ✓' : ''}</span>
         </div>)}
       </div>
-      {options.pockets ? <p className="boss-pocket-intro">Each player starts with an empty Pocket. Reserve a pack card without spending your pick; exchange it with your own hand before prep.</p> : null}
+      {options.pockets ? <p className="boss-pocket-intro">{t('Each player starts with an empty Pocket. Reserve a pack card without spending your pick; exchange it with your own hand before prep.')}</p> : null}
     </main> : <main className={`boss-table${preparing || state.phase === 'result' ? ' boss-table--resolve' : ''}${state.phase === 'result' ? ' boss-table--result' : ''}`}>
-      <section className="boss-enemy" aria-label="Boss hand">
+      <section className="boss-enemy" aria-label={t('Boss hand')}>
         {!result ? <LiveTabletopLedger hand={monsterHand} enemyHand={hands.flat()} name={boss.name} /> : null}
         <div className="boss-portrait"><CardButton card={bossCard(state.bossId, options)} animateMotion={false} onToggle={() => setPanel('help')} /></div>
         <div className="boss-acquisitions">
@@ -226,16 +227,16 @@ export default function BossBattle({ onExit }) {
         </div>
       </section>
 
-      <section className="boss-center" aria-label={state.phase === 'result' ? 'Battle result' : 'Draft pack'}>
-        {swapWindow ? <div key={`${state.seed}-${state.pack}`} className="local-turn-notice boss-round-notice" role="status">Round {state.pack}</div> : null}
+      <section className="boss-center" aria-label={state.phase === 'result' ? t('Battle result') : t('Draft pack')}>
+        {swapWindow ? <div key={`${state.seed}-${state.pack}`} className="local-turn-notice boss-round-notice" role="status">{t('Round')} {state.pack}</div> : null}
         {state.phase === 'result' ? <div className={`boss-result${animation ? ' boss-result--animate' : ''}`}>
-          <div className="boss-result-heading"><strong className="boss-result__title">{counting ? 'Battle' : outcome}</strong>
-            <div className="boss-result-actions" style={{ visibility: counting ? 'hidden' : 'visible' }}><button className="ui-button ui-button--icon" aria-label="Battle scores" title="Battle scores" onClick={() => setPanel('result')}><SvgIcon name="eye" /></button><button className="ui-button ui-button--icon" aria-label="Replay prep" title="Replay prep" onClick={() => send({ type: 'replay-prep' })}><SvgIcon name="rewind" /></button></div>
+          <div className="boss-result-heading"><strong className="boss-result__title">{counting ? t('Battle') : outcome}</strong>
+            <div className="boss-result-actions" style={{ visibility: counting ? 'hidden' : 'visible' }}><button className="ui-button ui-button--icon" aria-label={t('Battle scores')} title={t('Battle scores')} onClick={() => setPanel('result')}><SvgIcon name="eye" /></button><button className="ui-button ui-button--icon" aria-label={t('Replay prep')} title={t('Replay prep')} onClick={() => send({ type: 'replay-prep' })}><SvgIcon name="rewind" /></button></div>
           </div>
           <BossScores result={result} hands={hands} monsterHand={monsterHand} bossName={boss.name} weakerBonus={options.weakerBonus}
             animate={animation} finished={countedResult === result} onFinished={() => setCountedResult(result)} />
         </div> : rows.some(row => row.length) ? <div className={`boss-draft-packs${separate ? ' boss-draft-packs--separate' : ''}`}>
-          {rows.map((row, i) => <div key={i} className={`boss-draft-pack${drafting && (!separate || state.turns.includes(i)) ? ' boss-draft-pack--active' : ''}`} data-draft-seat={separate ? i : 'shared'} role="group" aria-label={separate ? `Player ${i + 1} pack` : 'Shared pack'}>
+          {rows.map((row, i) => <div key={i} className={`boss-draft-pack${drafting && (!separate || state.turns.includes(i)) ? ' boss-draft-pack--active' : ''}`} data-draft-seat={separate ? i : 'shared'} role="group" aria-label={separate ? t('Player {0} pack', i + 1) : t('Shared pack')}>
             <HandArea hand={row} layout="grid" slots={bossPackSize(state)} maxCardHeight={380} animateOnMount={false}
               onToggle={(drafting && (!separate || state.turns.includes(i)) && !target || ['draft', 'collect'].includes(state.phase) && (target?.kind === 'refresh' || target?.kind === 'pocket-exchange' && bossPocketWindow(state, target.seat) === 'pack') && (!separate || target.seat === i)) ? uid => target?.kind === 'pocket-exchange' ? send({ type: 'pocket', seat: target.seat, uid }) : target ? setSelected([uid]) : send({ type: 'pick', uid, ...(separate ? { seat: i } : {}) }) : undefined}
               selectedIds={selected} readyIds={state.phase === 'collect' ? row.filter(c => options.absorption === 'all' || matchesBossFilter(c, boss.filter)).map(c => c.uid) : []}
@@ -247,7 +248,7 @@ export default function BossBattle({ onExit }) {
           </div>}
       </section>
 
-      <section className="boss-heroes" aria-label="Team hands">{hands.map((hand, i) => {
+      <section className="boss-heroes" aria-label={t('Team hands')}>{hands.map((hand, i) => {
         const ready = preparing && state.prep[`${i ? 'opponent' : 'player'}Finished`]
         const active = drafting ? separate ? state.turns.includes(i) : state.turns[0] === i : preparing && !ready
         const legal = legalBySeat[i], pending = pendingBySeat[i], prepTarget = prepTargets[i]
@@ -260,35 +261,35 @@ export default function BossBattle({ onExit }) {
         const neutralOnly = Object.values(profile.contributions).every(value => value === 0)
         const showFactions = choosing && (factionChoice?.seat === i || !state.types[i] && !hasSpecials && neutralOnly)
         const pocket = bossPocketCard(state, i)
-        return <div key={i} className={`boss-hero${active ? ' boss-hero--active' : ''}${currentSeat === i ? ' boss-hero--current' : ''}${preparing && seat === i ? ' boss-hero--focus' : ''}`} data-seat={i} role="group" aria-label={`Player ${i + 1} hand`}
+        return <div key={i} className={`boss-hero${active ? ' boss-hero--active' : ''}${currentSeat === i ? ' boss-hero--current' : ''}${preparing && seat === i ? ' boss-hero--focus' : ''}`} data-seat={i} role="group" aria-label={t('Player {0} hand', i + 1)}
           onClick={() => { if (preparing && !ready) dispatch({ type: 'seat', seat: i }) }}>
           <div className={`boss-zone-label${preparing ? ' boss-zone-label--prepare' : ''}`}>
-            {powerWindow ? <div className="boss-player-powers" role="group" aria-label={`Player ${i + 1} powers`}>
-              {options.refresh && !preparing ? <button className="ui-button ui-button--icon" aria-label={`Player ${i + 1} Refresh`} title="Refresh your pack" disabled={!['draft', 'collect'].includes(state.phase) || !rows[separate ? i : 0]?.length || !state.deck.length || !bossToolCharges(state, i).refresh || Boolean(target)} onClick={() => openPower('refresh', i)}><GameIcon name="redraw" /></button> : null}
-              {options.double && !preparing ? <button className="ui-button ui-button--icon" aria-label={`Player ${i + 1} 2 now`} title="Pick twice now; pass next round" disabled={!['draft', 'collect'].includes(state.phase) || !rows[separate ? i : 0]?.length || !bossToolCharges(state, i).double || state.debt[i] || state.pack === options.rounds || Boolean(target)} onClick={() => send({ type: 'double', seat: i })}><span className="boss-double-icon">2</span><GameIcon name="draw" /></button> : null}
-              {options.swap ? <button className="ui-button ui-button--icon" aria-label={`Player ${i + 1} Swap`} title="Swap one card between hands" disabled={!bossToolCharges(state, i).swap || !hands[0].length || !hands[1].length || pendingBySeat.some(Boolean) || Boolean(target)} onClick={() => openPower('swap', i)}><SvgIcon name="swap" /></button> : null}
+            {powerWindow ? <div className="boss-player-powers" role="group" aria-label={t('Player {0} powers', i + 1)}>
+              {options.refresh && !preparing ? <button className="ui-button ui-button--icon" aria-label={t('Player {0} Refresh', i + 1)} title={t('Refresh your pack')} disabled={!['draft', 'collect'].includes(state.phase) || !rows[separate ? i : 0]?.length || !state.deck.length || !bossToolCharges(state, i).refresh || Boolean(target)} onClick={() => openPower('refresh', i)}><GameIcon name="redraw" /></button> : null}
+              {options.double && !preparing ? <button className="ui-button ui-button--icon" aria-label={t('Player {0} 2 now', i + 1)} title={t('Pick twice now; pass next round')} disabled={!['draft', 'collect'].includes(state.phase) || !rows[separate ? i : 0]?.length || !bossToolCharges(state, i).double || state.debt[i] || state.pack === options.rounds || Boolean(target)} onClick={() => send({ type: 'double', seat: i })}><span className="boss-double-icon">2</span><GameIcon name="draw" /></button> : null}
+              {options.swap ? <button className="ui-button ui-button--icon" aria-label={t('Player {0} Swap', i + 1)} title={t('Swap one card between hands')} disabled={!bossToolCharges(state, i).swap || !hands[0].length || !hands[1].length || pendingBySeat.some(Boolean) || Boolean(target)} onClick={() => openPower('swap', i)}><SvgIcon name="swap" /></button> : null}
             </div> : null}
             <div className="boss-player-identity">
             <span className="boss-player-name">
-              <span>Player {i + 1} </span><Power value={result?.heroes[i].score ?? handProfiles[i].score} type={result?.heroes[i].damageType ?? handProfiles[i].damageType} />{ready ? ' ✓' : ''}
+              <span>{t('Player')} {i + 1} </span><Power value={result?.heroes[i].score ?? handProfiles[i].score} type={result?.heroes[i].damageType ?? handProfiles[i].damageType} />{ready ? ' ✓' : ''}
             </span>
             {options.pockets ? <div className="boss-pocket" data-pocket-seat={i}>
               <Pile kind="discard" sections={`boss-pocket-${i}`} count={pocket ? 1 : 0} topCard={pocket}
-                label={`Player ${i + 1} Pocket`} title={`Pocket: ${pocket?.name ?? 'empty'}`}
+                label={t('Player {0} Pocket', i + 1)} title={t('Pocket: {0}', t(pocket?.name ?? 'empty'))}
                 selected={target?.kind === 'pocket-exchange' && target.seat === i}
                 disabled={!bossPocketWindow(state, i) || !pocket && !state.deck.length || Boolean(target)}
                 onOpen={() => openPower('pocket-exchange', i)} />
-              <span>Pocket</span>
+              <span>{t('Pocket')}</span>
             </div> : null}
             </div>
           </div>
           {choosing ? <div className="boss-faction-status">
-            <button className="ui-button" aria-label={`Player ${i + 1} · Choose your main faction`}
+            <button className="ui-button" aria-label={t('Player {0} · Choose your main faction', i + 1)}
               onClick={() => setFactionChoice(factionChoice?.seat === i ? null : { seat: i, types })}>
-              {state.types[i] ? <>Main type <GameIcon name={state.types[i]} /></> : 'Choose faction'}
+              {state.types[i] ? <>{t('Main type')} <GameIcon name={state.types[i]} /></> : t('Choose faction')}
             </button>
           </div> : null}
-          {showFactions ? <div className="boss-faction-prompt" role="group" aria-label={`Player ${i + 1} · Main faction`}>
+          {showFactions ? <div className="boss-faction-prompt" role="group" aria-label={t('Player {0} · Main faction', i + 1)}>
             <FactionChoices types={factionChoice?.seat === i ? factionChoice.types : types} selectedType={state.types[i]}
               onChoose={faction => chooseFaction(i, faction, factionChoice?.seat === i ? factionChoice.uid : null)} />
           </div> : null}
@@ -308,22 +309,22 @@ export default function BossBattle({ onExit }) {
     <footer className={`boss-dock side-rail side-rail--player${turnLabel ? ' side-rail--turn boss-dock--turn' : ''}`}>
       <div className="boss-dock-context">
         <div className="boss-tools">
-          {target ? <button className="ui-button" onClick={() => { setTarget(null); setSelected([]) }}>Cancel</button> : null}
-          {preparing && (prepTarget || pending?.cardId === 'discard_for_damage') ? <button className="ui-button" onClick={() => cancelPrep(seat)}>Cancel</button> : null}
+          {target ? <button className="ui-button" onClick={() => { setTarget(null); setSelected([]) }}>{t('Cancel')}</button> : null}
+          {preparing && (prepTarget || pending?.cardId === 'discard_for_damage') ? <button className="ui-button" onClick={() => cancelPrep(seat)}>{t('Cancel')}</button> : null}
         </div>
-        <span className="boss-instruction" role="status">{instruction ? <span>{instruction}</span> : null}{saveFailed ? <span>Saving unavailable</span> : null}</span>
+        <span className="boss-instruction" role="status">{instruction ? <span>{instruction}</span> : null}{saveFailed ? <span>{t('Saving unavailable')}</span> : null}</span>
       </div>
       {turnLabel ? <div className="side-rail__turn boss-turn" role="status" aria-live="polite" aria-atomic="true"><strong>{turnLabel}</strong></div> : null}
       <div className="boss-dock-end">
         {!setup ? <div className="table__piles boss-piles">
           <Pile kind="deck" sections="boss-deck" count={state.prep?.deck.length ?? state.deck.length}
-            label="Deck" onOpen={() => setPanel('collection')} />
+            label={t('Deck')} onOpen={() => setPanel('collection')} />
           <Pile kind="discard" sections="boss-discard" count={discard.length} topCard={discard.at(-1) ?? null}
-            label="Discard pile" onOpen={() => setPanel('discard')} />
+            label={t('Discard pile')} onOpen={() => setPanel('discard')} />
         </div> : null}
         <div className="boss-actions">
-          {state.phase === 'collect' && bossCanSwitchLatest(state) && !target ? <button className="ui-button boss-switch-latest" onClick={() => send({ type: 'switch-latest' })}><SvgIcon name="swap" />Switch latests</button> : null}
-          {target?.kind !== 'pocket-exchange' && (!drafting || target) ? <button className="ui-button ui-button--primary table__action" title={preparing ? `${primaryLabel}: ${seat ? 'right' : 'left'} hand` : undefined} disabled={Boolean(primaryDisabled)} onClick={accept}><SvgIcon name="check" />{primaryLabel}</button> : null}
+          {state.phase === 'collect' && bossCanSwitchLatest(state) && !target ? <button className="ui-button boss-switch-latest" onClick={() => send({ type: 'switch-latest' })}><SvgIcon name="swap" />{t('Switch latests')}</button> : null}
+          {target?.kind !== 'pocket-exchange' && (!drafting || target) ? <button className="ui-button ui-button--primary table__action" title={preparing ? t('{0}: {1} hand', primaryLabel, seat ? t('right') : t('left')) : undefined} disabled={Boolean(primaryDisabled)} onClick={accept}><SvgIcon name="check" />{primaryLabel}</button> : null}
         </div>
       </div>
     </footer>
@@ -335,21 +336,21 @@ export default function BossBattle({ onExit }) {
       onApply={value => { send({ type: 'options', options: value }); setPanel(null) }}
       onNewDeal={() => newEncounter()} onChooseBoss={() => setPanel('bosses')} onExit={onExit}
       animation={animation} onAnimation={setAnimation} /> : null}
-    <Sheet open={panel === 'bosses'} title="Choose boss" onClose={() => setPanel(null)}><div className="boss-choices boss-choices--sheet">{BOSSES.map(b => <div className="boss-choice" key={b.id}><CardButton card={bossCard(b.id, options)} animateMotion={false} onToggle={() => newEncounter(b.id)} /><span>{b.name}</span></div>)}</div></Sheet>
-    <Sheet open={panel === 'help'} title={`${boss.name} · Co-op`} onClose={() => setPanel(null)}><div className="boss-help">
+    <Sheet open={panel === 'bosses'} title={t('Choose boss')} onClose={() => setPanel(null)}><div className="boss-choices boss-choices--sheet">{BOSSES.map(b => <div className="boss-choice" key={b.id}><CardButton card={bossCard(b.id, options)} animateMotion={false} onToggle={() => newEncounter(b.id)} /><span>{b.name}</span></div>)}</div></Sheet>
+    <Sheet open={panel === 'help'} title={t('{0} · Co-op', boss.name)} onClose={() => setPanel(null)}><div className="boss-help">
       <p>{ruleSummary}</p>
-      <p>{options.absorption === 'all' ? 'The boss absorbs every leftover from both packs. Its printed filter is overridden in this version.' : boss.rule}</p>
-      <p>{options.rounds} rounds. {separate ? 'Both players can pick from their own four-card packs in either order. After both finish picking, the boss collects the leftovers.' : 'Players pick from one shared pack. Alternate first picker.'} Both hands stay open. Before absorption, freely exchange the two latest picks with Switch latests. Earlier cards require Swap. Unabsorbed leftovers enter your shared Recycle pile. Boss specials do not activate. Hold any card to inspect.</p>
-      <p>Enabled tools: {[options.pockets && 'Pocket', options.refresh && 'Refresh', options.swap && 'Swap', options.double && '2 now'].filter(Boolean).join(', ') || 'none'}. Pocket reserves a pack card during your turn or before absorption, without spending your pick. An empty Pocket draws a replacement; otherwise the held card returns to the pack. After the final absorption and before Prepare, exchange Pocket with one of your own hand cards. Refresh replaces one card from the active pack and sets the old card aside; it is unavailable during prep. Swap exchanges a card between hands, including during prep. “2 now” borrows your next round’s pick. Tool charges reset and Pockets start empty for a new encounter.</p>
-      <p>Each player has a reusable Pocket and their own Refresh, Swap and “2 now” charge. Refresh changes the shared pack or your own separate pack; borrowing only skips your next-round pick. Swap uses the initiating player’s charge. Pocket closes when prep begins. During prep, Swap reopens both hands so damage types can be confirmed again. Finish required discards before changing those cards.</p>
-      <p>Both hands prepare independently. Use either hand’s specials at any time. Touch a hand or choose its damage type, then confirm with the large bottom-right Accept/Ready button. Multiple eligible damage types require a choice before locking. Each hand handles its own discards; draws and Recycle update the shared piles immediately. Either hand may lock first; battle resolves when both are Ready.</p>
-      <p>Each hero applies the boss’s shields using normal faction costs. Your shields add together against the boss. Team power = {options.weakerBonus ? 'higher score + twice the lower score' : 'Player 1 score + Player 2 score'}. Either hero can supply the Critter tiebreak; a Critter boss cancels it. All usual Robot and Dragon abilities apply.</p>
-      <p>Pocket sits beside your name. Tap it, then tap a highlighted card to exchange immediately; Cancel leaves the cards in place. The other tools stay in your power strip. The round number appears briefly when a new round starts. Boss options holds presets, rules, replay controls and Jump to prep, which starts sample hands with Copy, Draw 2 and faction cards.</p>
-      <p>These four encounters are a first prototype. Boss starting engines and difficulty are provisional.</p>
+      <p>{options.absorption === 'all' ? t('The boss absorbs every leftover from both packs. Its printed filter is overridden in this version.') : t(boss.rule)}</p>
+      <p>{options.rounds} {t('rounds.')} {separate ? t('Both players can pick from their own four-card packs in either order. After both finish picking, the boss collects the leftovers.') : t('Players pick from one shared pack. Alternate first picker.')} {t('Both hands stay open. Before absorption, freely exchange the two latest picks with Switch latests. Earlier cards require Swap. Unabsorbed leftovers enter your shared Recycle pile. Boss specials do not activate. Hold any card to inspect.')}</p>
+      <p>{t('Enabled tools:')} {[options.pockets && t('Pocket'), options.refresh && t('Refresh'), options.swap && t('Swap'), options.double && t('2 now')].filter(Boolean).join(', ') || t('none')}{t('. Pocket reserves a pack card during your turn or before absorption, without spending your pick. An empty Pocket draws a replacement; otherwise the held card returns to the pack. After the final absorption and before Prepare, exchange Pocket with one of your own hand cards. Refresh replaces one card from the active pack and sets the old card aside; it is unavailable during prep. Swap exchanges a card between hands, including during prep. “2 now” borrows your next round’s pick. Tool charges reset and Pockets start empty for a new encounter.')}</p>
+      <p>{t('Each player has a reusable Pocket and their own Refresh, Swap and “2 now” charge. Refresh changes the shared pack or your own separate pack; borrowing only skips your next-round pick. Swap uses the initiating player’s charge. Pocket closes when prep begins. During prep, Swap reopens both hands so damage types can be confirmed again. Finish required discards before changing those cards.')}</p>
+      <p>{t('Both hands prepare independently. Use either hand’s specials at any time. Touch a hand or choose its damage type, then confirm with the large bottom-right Accept/Ready button. Multiple eligible damage types require a choice before locking. Each hand handles its own discards; draws and Recycle update the shared piles immediately. Either hand may lock first; battle resolves when both are Ready.')}</p>
+      <p>{t('Each hero applies the boss’s shields using normal faction costs. Your shields add together against the boss. Team power =')} {options.weakerBonus ? t('higher score + twice the lower score') : t('Player 1 score + Player 2 score')}{t('. Either hero can supply the Critter tiebreak; a Critter boss cancels it. All usual Robot and Dragon abilities apply.')}</p>
+      <p>{t('Pocket sits beside your name. Tap it, then tap a highlighted card to exchange immediately; Cancel leaves the cards in place. The other tools stay in your power strip. The round number appears briefly when a new round starts. Boss options holds presets, rules, replay controls and Jump to prep, which starts sample hands with Copy, Draw 2 and faction cards.')}</p>
+      <p>{t('These four encounters are a first prototype. Boss starting engines and difficulty are provisional.')}</p>
       <div className="help"><AbilitiesMainHelp rules="abilities-new-cards" /></div>
     </div></Sheet>
     <ScoreSheet open={panel === 'score'} onClose={() => setPanel(null)} tabletop="abilities-new-cards" />
-    <Sheet open={panel === 'result' && Boolean(result)} title="Battle scores" onClose={() => setPanel(null)}>
+    <Sheet open={panel === 'result' && Boolean(result)} title={t('Battle scores')} onClose={() => setPanel(null)}>
       {result ? <BossScores result={result} hands={hands} monsterHand={monsterHand} bossName={boss.name} weakerBonus={options.weakerBonus} /> : null}
     </Sheet>
     {panel === 'full' && <CollectionSheet open full onClose={() => setPanel(null)} />}

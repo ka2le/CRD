@@ -69,13 +69,13 @@ export function createResolutionRunner({ root, fx, getSpeed, update, sides = RES
   // `count` icons of one kind on a card; the card itself stands in for any it lacks.
   function cardIcons(side, uid, alt, count = 1) {
     const card = cardElement(side, uid)
-    const found = card ? [...card.querySelectorAll(`.card-visual__icon-image[alt="${alt}"]`)].map((img) => img.parentElement) : []
+    const found = card ? [...card.querySelectorAll(`.card-visual__icon-image[data-icon="${alt}"]`)].map((img) => img.parentElement) : []
     return Array.from({ length: count }, (_, index) => found[index] ?? card).filter(Boolean)
   }
 
   function cardTypeIcon(side, uid, type) {
     const card = cardElement(side, uid)
-    return card?.querySelector(`.card-visual__overlay--effect .card-visual__icon-image[alt="${type}"]`)?.parentElement ?? card
+    return card?.querySelector(`.card-visual__overlay--effect .card-visual__icon-image[data-icon="${type}"]`)?.parentElement ?? card
   }
 
   function cardEffectRow(side, uid) {

@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js'
 import { useEffect } from 'react'
 import { SvgIcon } from '../ui/GameIcon'
 
@@ -23,7 +24,7 @@ export default function DeckViewTabs({ active, count, onSwitch }) {
   }, [other, onSwitch])
 
   return (
-    <span className="deck-tabs" role="tablist" aria-label="Deck view">
+    <span className="deck-tabs" role="tablist" aria-label={t('Deck view')}>
       {VIEWS.map((view) => (
         <button
           key={view.key}
@@ -34,7 +35,7 @@ export default function DeckViewTabs({ active, count, onSwitch }) {
           onClick={() => active !== view.key && onSwitch(view.key)}
         >
           <SvgIcon name={view.icon} />
-          <span>{view.label}</span>
+          <span>{t(view.label)}</span>
           {active === view.key && count !== undefined ? <span className="deck-tabs__count">{count}</span> : null}
         </button>
       ))}

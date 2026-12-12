@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js'
 import './AbilityCards.css'
 import { GameIcon } from '../ui/GameIcon'
 import CardVisual from '../card/CardVisual'
@@ -96,12 +97,12 @@ export function ShieldTab({ value }) {
 
 export function PrototypeAbilityLedgerCard() {
   return (
-    <div className="sc-card ab-ledger" aria-label="Abilities Prototype: ledger">
+    <div className="sc-card ab-ledger" aria-label={`${t('Abilities Prototype')}: ${t('ledger')}`}>
       {PROTOTYPE_ABILITIES.map(({ cls, name, ...ability }) => (
         <div key={cls} className="ab-ledger__row">
           <div className="ab-name">
             <GameIcon name={cls} className={`sc-${cls}`} />
-            {name}
+            {t(name)}
           </div>
           <Rule {...ability} />
           <ShieldTab value={ability.shield} />
@@ -113,13 +114,13 @@ export function PrototypeAbilityLedgerCard() {
 
 export function PrototypeAbilityBandsCard() {
   return (
-    <div className="sc-card ab-bands" aria-label="Abilities Prototype: bands">
+    <div className="sc-card ab-bands" aria-label={`${t('Abilities Prototype')}: ${t('bands')}`}>
       {PROTOTYPE_ABILITIES.map(({ cls, name, ...ability }) => (
         <div key={cls} className={`ab-band ab-band--${CLASS_CLASS[cls]}`}>
           <GameIcon name={cls} className="ab-band__mark" />
           <div className="ab-band__top">
             <GameIcon name={cls} />
-            <span className="ab-band__name">{name}</span>
+            <span className="ab-band__name">{t(name)}</span>
           </div>
           <Rule {...ability} />
           <ShieldTab value={ability.shield} />
@@ -157,7 +158,7 @@ function mainAbilities(rules) {
   const notes = getMainAbilityNotes(rules)
   return [
     {
-      cls: 'critter', name: 'Win Ties', note: 'Critter main wins ties; two Critter hands tie.',
+      cls: 'critter', name: 'Win Ties', note: t('Critter main wins ties; two Critter hands tie.'),
       rule: <div className="ab-rule ab-vs">
         <GameIcon name="critter" className="ab-vs__c" /><span className="ab-op">=</span>
         <span className="ab-vs__others"><GameIcon name="robot" className="ab-vs__r" /><span className="ab-vs__bar" /><GameIcon name="dragon" className="ab-vs__d" />{rules === 'monsters' && <><span className="ab-vs__bar" /><GameIcon name="monster" /></>}</span>
@@ -165,12 +166,12 @@ function mainAbilities(rules) {
       </div>,
     },
     {
-      cls: 'robot', name: 'Perfect Balance', note: 'Robot main · equal positive stats / attack units. Ultimate = 2 attacks. Bonus before shields.',
+      cls: 'robot', name: 'Perfect Balance', note: t('Robot main · equal positive stats / attack units. Ultimate = 2 attacks. Bonus before shields.'),
       rule: <Rule left={<><StatCard cls="robot" rules={rules} /><span className="ab-op">=</span><AttackCard cls="robot" rules={rules} /></>}
         arrow={<Arrow />} right={<span className="ab-plus4"><b>+{MAIN_ABILITY_RULES.balanceBonus}</b><GameIcon name="damage" /></span>} />,
     },
     {
-      cls: 'dragon', name: 'Overwhelming', note: 'Dragon main · total power before bonuses and shields → one extra Dragon stat.',
+      cls: 'dragon', name: 'Overwhelming', note: t('Dragon main · total power before bonuses and shields → one extra Dragon stat.'),
       rule: <div className="ab-rule"><span className="ab-thr">{MAIN_ABILITY_RULES.overwhelmingAt}+ <GameIcon name="damage" /></span><Arrow /><span className="ab-op">+</span><StatCard cls="dragon" rules={rules} /></div>,
     },
     ...(rules === 'monsters' ? [{ cls: 'monster', name: 'No faction bonus', note: notes.monster,
@@ -181,10 +182,10 @@ function mainAbilities(rules) {
 function MainAbilityCard({ rules = 'abilities-main', bands = false }) {
   const costs = getShieldCosts(rules)
   const title = getRulesTitle(rules)
-  return <div className={`sc-card ab-flex ${bands ? 'ab-bands' : 'ab-ledger'} ${rules === 'monsters' ? 'ab-monsters' : ''}`} aria-label={`${title}: ${bands ? 'bands' : 'ledger'}`}>
+  return <div className={`sc-card ab-flex ${bands ? 'ab-bands' : 'ab-ledger'} ${rules === 'monsters' ? 'ab-monsters' : ''}`} aria-label={`${title}: ${t(bands ? 'bands' : 'ledger')}`}>
     <div className="ab-rules-title">{title}</div>
     {mainAbilities(rules).map(({ cls, name, rule, note, description }) => <div key={cls} className={bands ? `ab-band ab-band--${CLASS_CLASS[cls] ?? 'm'}` : 'ab-ledger__row'} title={description}>
-      <div className={bands ? 'ab-band__top' : 'ab-name'}><GameIcon name={cls} className={`sc-${cls}`} /><span className={bands ? 'ab-band__name' : undefined}>{name}</span></div>
+      <div className={bands ? 'ab-band__top' : 'ab-name'}><GameIcon name={cls} className={`sc-${cls}`} /><span className={bands ? 'ab-band__name' : undefined}>{t(name)}</span></div>
       {rule}
       <small className="ab-note">{note}</small>
       <ShieldTab value={costs[cls] ? `−${costs[cls]}` : '0'} />

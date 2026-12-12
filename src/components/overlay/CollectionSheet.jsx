@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js'
 import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import './CollectionSheet.css'
@@ -67,18 +68,18 @@ export default function CollectionSheet({ open, full = false, onClose, onSwitch 
       title={onSwitch ? <DeckViewTabs active="collection" count={total} onSwitch={onSwitch} /> : (
         <>
           <SvgIcon name="collection" />
-          <span>{full ? 'Full collection' : 'Collection'}</span>
+          <span>{full ? t('Full collection') : t('Collection')}</span>
           <span className="collection__count">{total}</span>
         </>
       )}
     >
-      {canEdit ? <button type="button" className="ui-button monster-editor__toggle" aria-pressed={editing} onClick={() => setEditing(!editing)}>{editing ? 'View collection' : 'Edit deck counts'}</button> : null}
+      {canEdit ? <button type="button" className="ui-button monster-editor__toggle" aria-pressed={editing} onClick={() => setEditing(!editing)}>{editing ? t('View collection') : t('Edit deck counts')}</button> : null}
       {canEdit && editing ? <MonsterDeckEditor key={`${wildDeck}-${JSON.stringify(monsterDeck)}`} monsterDeck={monsterDeck} wildDeck={wildDeck} mode={gameMode} secretCard={secretCard} onApply={onUpdateSettings} /> : <>
       {full && <div className="collection__print-tools">
-        <p>One set for Regular Abilities+NewCards. For Draft, set aside one basic Robot and one Double Critter. For 6draft, set aside one basic Dragon and Double Dragon.</p>
-        <button type="button" className="ui-button" onClick={() => window.print()}>Print all cards</button>
+        <p>{t('One set for Regular Abilities+NewCards. For Draft, set aside one basic Robot and one Double Critter. For 6draft, set aside one basic Dragon and Double Dragon.')}</p>
+        <button type="button" className="ui-button" onClick={() => window.print()}>{t('Print all cards')}</button>
       </div>}
-      <div className="collection__filters" role="tablist" aria-label="Card type">
+      <div className="collection__filters" role="tablist" aria-label={t('Card type')}>
         {[{ key: 'all', label: 'All' }, ...GROUPS].map((option) => (
           <button
             key={option.key}
@@ -88,7 +89,7 @@ export default function CollectionSheet({ open, full = false, onClose, onSwitch 
             className={filter === option.key ? 'is-on' : ''}
             onClick={() => setFilter(option.key)}
           >
-            {option.label}
+            {t(option.label)}
           </button>
         ))}
       </div>
@@ -97,7 +98,7 @@ export default function CollectionSheet({ open, full = false, onClose, onSwitch 
         {visible.map((group) => (
           <section key={group.key} className="collection__group">
             <h3 className="collection__heading">
-              <span>{group.label}</span>
+              <span>{t(group.label)}</span>
               <span className="collection__heading-count">{group.cards.length}</span>
             </h3>
             <div
@@ -108,7 +109,7 @@ export default function CollectionSheet({ open, full = false, onClose, onSwitch 
                 <div key={card.uid} className="sheet-cards__slot collection__slot">
                   <CardButton card={card} onToggle={(uid) => inspect?.(byUid[uid] ?? card, [])} />
                   {card.collectionCopies ? (
-                    <span className="collection__copies" aria-label={`${card.collectionCopies} in ${full ? 'collection' : 'deck'}`}>
+                    <span className="collection__copies" aria-label={t('{0} in {1}', card.collectionCopies, full ? t('collection') : t('deck'))}>
                       ×{card.collectionCopies}
                     </span>
                   ) : null}

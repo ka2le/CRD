@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './TabletopResolution.css'
 import { GameIcon, SvgIcon } from '../ui/GameIcon'
@@ -35,13 +36,13 @@ export function TabletopLedgerRow({ side, visualSide = side, name, plan, state, 
   const bonusChip = hasBonus ? (
     <span className={['ttr-sum__chip', 'ttr-sum__bonus', plan.rules === 'threshold' ? 'ttr-sum__bonus--star' : '',
       state.bonusShown ? '' : 'is-hidden'].filter(Boolean).join(' ')}
-      data-ttr={`${side}-bonus`} title={plan.rules === 'threshold' ? 'Faction bonus' : 'Perfect Balance'}>
+      data-ttr={`${side}-bonus`} title={plan.rules === 'threshold' ? t('Faction bonus') : t('Perfect Balance')}>
       +{state.bonus}<GameIcon name={plan.rules === 'threshold' ? 'star' : 'damage'} />
     </span>
   ) : null
   const shieldChip = hasShield ? (
     <span className={['ttr-sum__chip', 'ttr-sum__shield', state.shieldShown ? '' : 'is-hidden'].filter(Boolean).join(' ')}
-      data-ttr={`${side}-shield`} title={`Enemy shields: −${plan.shields.cost} per shield point`}>
+      data-ttr={`${side}-shield`} title={t('Enemy shields: −{0} per shield point', plan.shields.cost)}>
       −{state.blocked}<GameIcon name="shield" />
     </span>
   ) : null
@@ -61,14 +62,14 @@ export function TabletopLedgerRow({ side, visualSide = side, name, plan, state, 
               !state.stats[type] && !state.damage[type] ? 'is-zero' : '',
               isCrowned ? 'is-crowned' : ''].filter(Boolean).join(' ')}>
               {isCrowned ? <Crown className="ttr-cell__crown" /> : null}
-              <span className="ttr-cell__icon" data-ttr={`${side}-${type}-icon`}><GameIcon name={type} title={type} /></span>
+              <span className="ttr-cell__icon" data-ttr={`${side}-${type}-icon`}><GameIcon name={type} title={t(type)} /></span>
               <span className="ttr-cell__stat" data-ttr={`${side}-${type}-stat`}>{state.stats[type] ?? 0}</span>
               <span className="ttr-cell__dmg" data-ttr={`${side}-${type}-dmg`}>{state.damage[type] ?? 0}<GameIcon name="damage" /></span>
             </span>
           )
         })}
         {showNeutral ? (
-          <span data-ttr={`${side}-neutral`} title="Neutral damage" className={['ttr-cell', 'ttr-cell--neutral',
+          <span data-ttr={`${side}-neutral`} title={t('Neutral damage')} className={['ttr-cell', 'ttr-cell--neutral',
             focus?.side === side && focus.type === 'neutral' ? 'is-active' : '',
             !state.damage.neutral ? 'is-zero' : ''].filter(Boolean).join(' ')}>
             <span className="ttr-cell__dmg" data-ttr={`${side}-neutral-dmg`}>{state.damage.neutral}<GameIcon name="damage" /></span>
@@ -77,7 +78,7 @@ export function TabletopLedgerRow({ side, visualSide = side, name, plan, state, 
       </div>
       <div className="ttr-sum">
         {hasFormula ? <>
-          <span className="ttr-sum__base" data-ttr={`${side}-base`} title="Total damage">{state.base ?? '–'}<GameIcon name="damage" /></span>
+          <span className="ttr-sum__base" data-ttr={`${side}-base`} title={t('Total damage')}>{state.base ?? '–'}<GameIcon name="damage" /></span>
           {bonusFirst ? <>{bonusChip}{shieldChip}</> : <>{shieldChip}{bonusChip}</>}
           <span className="ttr-sum__eq">=</span>
         </> : null}
@@ -91,13 +92,13 @@ export function TabletopLedgerRow({ side, visualSide = side, name, plan, state, 
 
 // The same completed row as the battle animation, kept current for a visible
 // hand during drafting/preparation. Opposing hands only supply shield points.
-export function LiveTabletopLedger({ hand, enemyHand, name = 'Monster' }) {
+export function LiveTabletopLedger({ hand, enemyHand, name = t('Monster') }) {
   const plan = useMemo(() => {
     const result = resolveTabletopBattle(hand, enemyHand, { playerType: chooseTabletopType(hand) })
     return buildTabletopResolutionPlan(result)?.player
   }, [hand, enemyHand])
   if (!plan) return null
-  return <section className="ttr ttr--live" aria-label={`${name} live totals`}>
+  return <section className="ttr ttr--live" aria-label={t('{0} live totals', name)}>
     <div className="ttr__rows">
       <TabletopLedgerRow side="opponent" name={name} plan={plan} state={finalLedgerSide(plan)} stage="live"
         bonusFirst={plan.rules !== 'threshold'} showNeutral />
@@ -107,7 +108,7 @@ export function LiveTabletopLedger({ hand, enemyHand, name = 'Monster' }) {
 
 // Tabletop battle resolution: counts stats, then damage, main faction, abilities,
 // shields and the comparison, using both hands on the table as the source.
-export default function TabletopResolution({ result, animate = true, finished = false, playerName = 'You', opponentName = 'Opponent', resultLabel, onShowResult, onFinished }) {
+export default function TabletopResolution({ result, animate = true, finished = false, playerName = t('You'), opponentName = t('Opponent'), resultLabel, onShowResult, onFinished }) {
   const plan = useMemo(() => buildTabletopResolutionPlan(result), [result])
   const finalLedger = useMemo(() => initialLedger(plan, true), [plan])
   const [ledger, setLedger] = useState(() => initialLedger(plan, !animate))
@@ -163,7 +164,7 @@ export default function TabletopResolution({ result, animate = true, finished = 
   const names = { player: playerName, opponent: opponentName }
 
   return (
-    <section ref={rootRef} className={['ttr', `ttr--${shown.stage}`].join(' ')} aria-label="Battle resolution">
+    <section ref={rootRef} className={['ttr', `ttr--${shown.stage}`].join(' ')} aria-label={t('Battle resolution')}>
       <div className="ttr__rows">
         {ROW_ORDER.map((side) => (
           <TabletopLedgerRow key={side} side={side} name={names[side]} plan={plan[side]} state={shown[side]}
@@ -180,10 +181,10 @@ export default function TabletopResolution({ result, animate = true, finished = 
         ) : (
           <>
             <button type="button" className={['ui-button ui-button--icon', speed > 1 ? 'ttr__speed--on' : ''].filter(Boolean).join(' ')}
-              onClick={toggleSpeed} aria-label={speed > 1 ? 'Normal speed' : 'Fast forward'} aria-pressed={speed > 1}>
+              onClick={toggleSpeed} aria-label={speed > 1 ? t('Normal speed') : t('Fast forward')} aria-pressed={speed > 1}>
               <GameIcon name="fast" />
             </button>
-            <button type="button" className="ui-button ui-button--icon" onClick={skip} aria-label="Skip to result">
+            <button type="button" className="ui-button ui-button--icon" onClick={skip} aria-label={t('Skip to result')}>
               <SvgIcon name="skip" />
             </button>
           </>

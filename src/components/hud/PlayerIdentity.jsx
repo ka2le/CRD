@@ -1,13 +1,14 @@
+import { t } from '../../i18n.js'
 import { useRef, useState } from 'react'
 import { SvgIcon } from '../ui/GameIcon'
 
 // Name shown as plain text; tapping it (when editable) swaps in a focused input.
 // Enter or leaving the field saves, Escape cancels.
-export function NameEditor({ name, onRename, label = 'Your online name', className = '' }) {
+export function NameEditor({ name, onRename, label = t('Your online name'), className = '' }) {
   const [editing, setEditing] = useState(false)
   const done = useRef(false)
   if (!editing) {
-    return <button type="button" className={`name-editor ${className}`} title="Change your name" aria-label={`${label}: ${name}. Change`}
+    return <button type="button" className={`name-editor ${className}`} title={t('Change your name')} aria-label={t('{0}: {1}. Change', label, name)}
       onClick={() => { done.current = false; setEditing(true) }}>
       <span className="name-editor__text">{name}</span>
       <SvgIcon name="edit" className="name-editor__pen" />
@@ -31,9 +32,9 @@ export function NameEditor({ name, onRename, label = 'Your online name', classNa
 
 export default function PlayerIdentity({ name, wins = null, connected = true, editable = false, onRename, label, indicator = null }) {
   return <div className="player-identity">
-    <span className={`player-identity__dot${connected ? ' is-online' : ''}`} title={connected ? 'Online' : 'Offline'} />
+    <span className={`player-identity__dot${connected ? ' is-online' : ''}`} title={connected ? t('Online') : t('Offline')} />
     {editable ? <NameEditor name={name} onRename={onRename} label={label} /> : <strong>{name}</strong>}
     {indicator}
-    {wins !== null ? <span className="player-identity__wins" title="Wins in this room">{wins} {wins === 1 ? 'win' : 'wins'}</span> : null}
+    {wins !== null ? <span className="player-identity__wins" title={t('Wins in this room')}>{wins} {wins === 1 ? t('win') : t('wins')}</span> : null}
   </div>
 }

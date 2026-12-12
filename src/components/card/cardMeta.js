@@ -1,7 +1,8 @@
+import { getLanguage, t } from '../../i18n.js'
 import { isMainAbilityRules, getShieldDamageMultiplier } from '../../game/tabletop'
 import { getHandAverageDamage } from '../../game/cardEvaluator'
 import { isPreBattleActivatableCard } from '../../game/preBattle'
-import { TABLETOP_SHIELD_COST, MAIN_ABILITY_SHIELD_COST } from '../../game/tabletop'
+import { TABLETOP_SHIELD_COST } from '../../game/tabletop'
 
 const CLASS_ORDER = ['critter', 'robot', 'dragon', 'monster']
 const ALL_CLASS_IDS = new Set(['one_off_each', 'any_off_each', 'single_faction_2', 'joker'])
@@ -33,11 +34,11 @@ export function getAccentStyle(card) {
 }
 
 export function getTimingLabel(cd) {
-  if (typeof cd !== 'number' || cd <= 0) return 'Before battle'
-  if (cd === 1) return 'Every round'
-  if (cd === 2) return 'Every 2nd round'
-  if (cd === 3) return 'Every 3rd round'
-  return `Every ${cd}th round`
+  if (typeof cd !== 'number' || cd <= 0) return t('Before battle')
+  if (cd === 1) return t('Every round')
+  if (cd === 2) return t('Every 2nd round')
+  if (cd === 3) return t('Every 3rd round')
+  return t('Every {0}th round', cd)
 }
 
 const SPECIAL_TEXT = {
@@ -67,25 +68,29 @@ const TABLETOP_TEXT = {
   no_stats_to_2: SPECIAL_TEXT.no_stats_to_2,
   shield_ulti: '3 shield points. Dragons are immune.',
   critter_shield: 'Adds one Critter stat and one shield point. Counts as a stat card for From Nothing.',
-  discard_for_damage: (card) => `${SPECIAL_TEXT.discard_for_damage} Current power: ${card.sacrificedPower ?? 0}.`,
+  discard_for_damage: (card) => `${t(SPECIAL_TEXT.discard_for_damage)} ${t('Current power: {0}.', card.sacrificedPower ?? 0)}`,
   shortcut: 'Grants your main faction bonus even below its threshold, after shields. Requires positive power. Adds no base power. Threshold rules only.',
   chameleon: 'Choose Critter, Robot or Dragon as your main faction before battle. Its bonus and shield vulnerability apply to your whole hand. Adds no stats or base power.',
-  bite: (card) => `Adds ${isMainAbilityRules(card.tabletop) ? 2 : 1} power, no stats needed.`,
+  bite: (card) => t('Adds {0} power, no stats needed.', isMainAbilityRules(card.tabletop) ? 2 : 1),
   double_dmg: 'Doubles your main faction bonus after shields. Works with any faction. Copies stack: *2, *4, *8. Threshold rules only.',
   devour: (card) => isMainAbilityRules(card.tabletop)
-    ? '2 power per Dragon stat, like Dragon Ultimate.'
-    : '2 power per Dragon stat. You may choose Dragon as your main damage type.',
+    ? t('2 power per Dragon stat, like Dragon Ultimate.')
+    : t('2 power per Dragon stat. You may choose Dragon as your main damage type.'),
   // Shield costs differ per rule set; the card carries its rules.
   shield2: (card) => {
-    const cost = isMainAbilityRules(card.tabletop) ? MAIN_ABILITY_SHIELD_COST : TABLETOP_SHIELD_COST
     const points = card.effect?.shield ?? 1
-    if (isMainAbilityRules(card.tabletop)) return `${points} shields. Blocks ${points} power from Critters or Robots${card.tabletop === 'monsters' ? ' or Monsters' : ''} after bonuses. Dragons are immune.`
-    return `${points} shield${points === 1 ? '' : 's'}. Each shield point reduces enemy Critter power by ${cost.critter}, Robot by ${cost.robot}, Dragon by ${cost.dragon}, ${isMainAbilityRules(card.tabletop) ? 'after all bonuses and effects' : 'before bonuses'}.`
+    if (isMainAbilityRules(card.tabletop)) {
+      return t('{0} shields. Blocks {0} power from {1} after bonuses. Dragons are immune.', points,
+        t(card.tabletop === 'monsters' ? 'Critters or Robots or Monsters' : 'Critters or Robots'))
+    }
+    const { critter, robot, dragon } = TABLETOP_SHIELD_COST
+    const shields = t(points === 1 ? '{0} shield' : '{0} shields', points)
+    return `${shields}. ${t('Each shield point reduces enemy Critter power by {0}, Robot by {1}, Dragon by {2}, before bonuses.', critter, robot, dragon)}`
   },
-  shield_is_dmg: (card) => `Adds ${getShieldDamageMultiplier(card.tabletop)} neutral power per shield point in your hand. Your shields still block.`,
+  shield_is_dmg: (card) => t('Adds {0} neutral power per shield point in your hand. Your shields still block.', getShieldDamageMultiplier(card.tabletop)),
   one_off_each: (card) => isMainAbilityRules(card.tabletop)
-    ? 'Neutral power = Critter * Robot * Dragon stats. Does not count as a Robot attack for Perfect Balance. Choose among tied main factions; with no typed damage, choose any faction.'
-    : 'Robot power = Critter * Robot * Dragon stats. Counts as a Robot attack if it deals damage.',
+    ? t('Neutral power = Critter * Robot * Dragon stats. Does not count as a Robot attack for Perfect Balance. Choose among tied main factions; with no typed damage, choose any faction.')
+    : t('Robot power = Critter * Robot * Dragon stats. Counts as a Robot attack if it deals damage.'),
   any_off_each: 'Power = Critter + Robot + Dragon stats.',
 }
 
@@ -95,27 +100,30 @@ function capitalize(value) {
 
 export function getCardSummary(card) {
   if (!card) return { timing: '', text: '' }
-  if (card.bossRule) return { timing: `Boss · ${card.bossPackSize} cards per pack`, text: `${card.bossDescription} Absorption happens only after draft packs, never from refresh or preparation discards. Bosses use passive printed effects and faction abilities; they do not activate preparation specials.` }
-  if (card.id === 'critter_shield') return { timing: 'Passive special', text: TABLETOP_TEXT.critter_shield }
+  if (card.bossRule) return {
+    timing: t('Boss · {0} cards per pack', card.bossPackSize),
+    text: `${t(card.bossDescription)} ${t('Absorption happens only after draft packs, never from refresh or preparation discards. Bosses use passive printed effects and faction abilities; they do not activate preparation specials.')}`,
+  }
+  if (card.id === 'critter_shield') return { timing: t('Passive special'), text: t(TABLETOP_TEXT.critter_shield) }
   if (card.type === 'stat') {
     const counts = CLASS_ORDER
       .map((key) => [key, (card.stats ?? []).filter((stat) => stat === key).length])
       .filter(([, count]) => count > 0)
-      .map(([key, count]) => `+${count} ${capitalize(key)}`)
-    return { timing: 'Stat', text: `${counts.join(', ')}. Powers matching attacks.` }
+      .map(([key, count]) => `+${count} ${t(capitalize(key))}`)
+    return { timing: t('Stat'), text: `${counts.join(', ')}. ${t('Powers matching attacks.')}` }
   }
 
-  const timing = isPreBattleActivatableCard(card) ? 'Before battle'
-    : card.id === 'no_stats_to_2' && ['abilities-new-cards', 'monsters'].includes(card.tabletop) ? 'Passive stats'
-    : card.tabletop && card.effect?.shield ? 'Tabletop shield'
-    : card.tabletop ? 'Tabletop power' : getTimingLabel(card.cd)
+  const timing = isPreBattleActivatableCard(card) ? t('Before battle')
+    : card.id === 'no_stats_to_2' && ['abilities-new-cards', 'monsters'].includes(card.tabletop) ? t('Passive stats')
+    : card.tabletop && card.effect?.shield ? t('Tabletop shield')
+    : card.tabletop ? t('Tabletop power') : getTimingLabel(card.cd)
   const tabletopText = card.tabletop ? TABLETOP_TEXT[card.id] : null
-  if (tabletopText) return { timing, text: typeof tabletopText === 'function' ? tabletopText(card) : tabletopText }
-  if (SPECIAL_TEXT[card.id]) return { timing, text: SPECIAL_TEXT[card.id] }
+  if (tabletopText) return { timing, text: typeof tabletopText === 'function' ? tabletopText(card) : t(tabletopText) }
+  if (SPECIAL_TEXT[card.id]) return { timing, text: t(SPECIAL_TEXT[card.id]) }
 
   const { dmg = 0, dmgType } = card.effect ?? {}
-  if (dmg && dmgType) return { timing, text: `${dmg} ${card.tabletop ? 'power' : 'damage'} per ${capitalize(dmgType)} stat.` }
-  if (dmg) return { timing, text: `${dmg} damage.` }
+  if (dmg && dmgType) return { timing, text: `${dmg} ${t(card.tabletop ? 'power' : 'damage')} per ${t(`${capitalize(dmgType)} stat`)}.` }
+  if (dmg) return { timing, text: `${dmg} ${t('damage')}.` }
   return { timing, text: '' }
 }
 
@@ -132,12 +140,14 @@ export function getDamageDelta(card, hand = []) {
 export function formatDelta(delta) {
   const rounded = Math.round(delta * 10) / 10
   if (Math.abs(rounded) < 0.05) return '+0'
-  return `${rounded > 0 ? '+' : ''}${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)}`
+  return `${rounded > 0 ? '+' : ''}${formatAverage(rounded)}`
 }
 
 export function formatAverage(value) {
   const rounded = Math.round(value * 10) / 10
-  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)
+  if (Number.isInteger(rounded)) return String(rounded)
+  const decimal = rounded.toFixed(1)
+  return getLanguage() === 'sv' ? decimal.replace('.', ',') : decimal
 }
 
 // Hourglasses lit on a given round: fills 1..cd, firing when full.

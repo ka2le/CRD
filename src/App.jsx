@@ -1,5 +1,6 @@
+import { t, useLanguage } from './i18n.js'
 import { isDraftMode, isHiddenDraftDiscard, draftPickCount } from './game/draftMode.js'
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import { CardMotionProvider, useCardMotion } from './components/animation/CardMotionContext'
 import ImagePreloader from './components/card/ImagePreloader'
 import './App.css'
@@ -75,9 +76,9 @@ function AppContent({ onBossBattle }) {
     setCopyFailureSeen(room.copyFailedAt)
   }
   const roomRequest = room.presence?.pending?.[0]
-  const roomStatus = room.error
-    || (roomRequest ? `${roomRequest.name} wants to ${roomRequest.desired === 'viewer' ? 'watch' : 'play'} · tap to answer`
-      : room.record?.role === 'pending' ? 'Waiting for the host to let you in' : room.notice)
+  const roomStatus = t(room.error)
+    || (roomRequest ? t('{0} wants to {1} · tap to answer', roomRequest.name, roomRequest.desired === 'viewer' ? t('watch') : t('play'))
+      : room.record?.role === 'pending' ? t('Waiting for the host to let you in') : t(room.notice))
   const {
     settings,
     gameMode,
@@ -210,17 +211,21 @@ function AppContent({ onBossBattle }) {
   const localSeat = session.localPlay?.seat
   const displayLocalSeat = session.localMultiplayer ? getLocalDisplaySeat(session.rawSession) : localSeat
   const rivalLocalSeat = displayLocalSeat === 'host' ? 'guest' : 'host'
-  const playerName = session.localMultiplayer ? localPlayerName(session.rawSession, displayLocalSeat) : ownMember?.name ?? room.profile.name
-  const opponentName = session.localMultiplayer ? localPlayerName(session.rawSession, rivalLocalSeat)
-    : rivalMember?.name ?? (session.online ? 'Player two' : getOpponentAiName(settings.opponentAi))
+  function localDisplayName(seat) {
+    const name = localPlayerName(session.rawSession, seat)
+    return session.rawSession.settings.localNames?.[seat] ? name : t(name)
+  }
+  const playerName = session.localMultiplayer ? localDisplayName(displayLocalSeat) : ownMember?.name ?? room.profile.name
+  const opponentName = session.localMultiplayer ? localDisplayName(rivalLocalSeat)
+    : rivalMember?.name ?? (session.online ? t('Player two') : getOpponentAiName(settings.opponentAi))
   const draftTurn = game.phase === 'draft-player-pick' && (canPickDraftCard || spectating)
     ? 'player' : game.phase === 'draft-opponent-thinking' ? 'opponent' : null
   const draftTurnLabel = draftTurn === 'player'
-    ? (spectating || session.localMultiplayer ? `${playerName}'s turn` : 'Your turn')
-    : draftTurn === 'opponent' ? `${opponentName}'s turn`
-      : game.phase === 'draft-player-pick' ? 'Waiting to connect' : 'Next pack'
+    ? (spectating || session.localMultiplayer ? t("{0}'s turn", playerName) : t('Your turn'))
+    : draftTurn === 'opponent' ? t("{0}'s turn", opponentName)
+      : game.phase === 'draft-player-pick' ? t('Waiting to connect') : t('Next pack')
   const winnerName = winner === 'player' ? playerName : winner === 'opponent' ? opponentName : ''
-  const resultLabel = winner === 'tie' ? 'Draw' : winnerName ? `${spectating || session.localMultiplayer ? '' : `${RESULT_LABELS[winner]} · `}${winnerName} wins` : ''
+  const resultLabel = winner === 'tie' ? t('Draw') : winnerName ? `${spectating || session.localMultiplayer ? '' : `${t(RESULT_LABELS[winner])} · `}${t('{0} wins', winnerName)}` : ''
   function winsFor(member) {
     if (!member) return null
     const score = room.record?.scores?.[member.id] ?? 0
@@ -234,12 +239,12 @@ function AppContent({ onBossBattle }) {
   const bottomIdentity = <>
     <PlayerIdentity name={playerName} wins={winsFor(ownMember)}
       connected={!session.online || (room.connection === 'connected' && Boolean(ownMember?.connected))}
-      editable={!spectating} label={session.localMultiplayer ? 'Player name' : undefined}
+      editable={!spectating} label={session.localMultiplayer ? t('Player name') : undefined}
       onRename={(name) => session.localMultiplayer ? session.renameLocalPlayer(displayLocalSeat, name) : room.client.rename(name)} />
     {seated ? <EmotePicker onSend={(id) => room.client.sendEmote(id)} disabled={room.connection !== 'connected'} /> : null}
   </>
   const topIdentity = <PlayerIdentity name={opponentName} wins={winsFor(rivalMember)}
-    editable={session.localMultiplayer} label="Player name" onRename={(name) => session.renameLocalPlayer(rivalLocalSeat, name)}
+    editable={session.localMultiplayer} label={t('Player name')} onRename={(name) => session.renameLocalPlayer(rivalLocalSeat, name)}
     connected={!session.online || (room.connection === 'connected' && Boolean(rivalMember?.connected))} />
   const dealLeadMs = isDraftMode(game.mode) ? (game.packNumber === 1 ? SHUFFLE_LEAD_MS : 0) : SHUFFLE_LEAD_MS
 
@@ -279,7 +284,7 @@ function AppContent({ onBossBattle }) {
         count={deckCount}
         pulse={game.phase === 'draft-pack-dealing'}
         onOpen={() => setDeckView(testDeckAvailable ? 'test' : 'collection')}
-        label="Deck"
+        label={t('Deck')}
       />
       <Pile
         kind="discard"
@@ -288,7 +293,7 @@ function AppContent({ onBossBattle }) {
         topCard={privateLocalTurn ? null : discardCards?.[discardCards.length - 1] ?? null}
         pulse={game.phase === 'draft-pack-clearing'}
         onOpen={privateLocalTurn ? undefined : () => setPileOpen(true)}
-        label="Discard pile"
+        label={t('Discard pile')}
       />
     </div>
   )
@@ -297,11 +302,11 @@ function AppContent({ onBossBattle }) {
   if (layout === 'focus' && !localHandoff) {
     if (preparationDiscardPending) {
       primaryAction = <div className="table__discard-actions">
-        {damageDiscard ? <button type="button" className="ui-button table__action" disabled={session.onlineBlocked} onClick={session.cancelPreparationDiscard}>Cancel</button> : null}
+        {damageDiscard ? <button type="button" className="ui-button table__action" disabled={session.onlineBlocked} onClick={session.cancelPreparationDiscard}>{t('Cancel')}</button> : null}
         <button type="button" className="ui-button ui-button--primary table__action"
           disabled={session.onlineBlocked || (!damageDiscard && preparationDiscardSelected.length !== preparationDiscardPending.remaining)}
           onClick={session.submitPreparationDiscard}>
-          <SvgIcon name="check" /><span>Accept {damageDiscard && preparationDiscardSelected.includes(preparationDiscardPending.sourceUid) ? 0 : preparationDiscardSelected.length}{!damageDiscard ? `/${preparationDiscardPending.remaining}` : null}</span>
+          <SvgIcon name="check" /><span>{t('Accept')} {damageDiscard && preparationDiscardSelected.includes(preparationDiscardPending.sourceUid) ? 0 : preparationDiscardSelected.length}{!damageDiscard ? `/${preparationDiscardPending.remaining}` : null}</span>
           {damageDiscard ? <GameIcon name="damage" /> : null}
         </button>
       </div>
@@ -309,7 +314,7 @@ function AppContent({ onBossBattle }) {
       primaryAction = (
         <button type="button" className="ui-button ui-button--primary table__action" disabled>
           <GameIcon name="redraw" />
-          <span>Waiting</span>
+          <span>{t('Waiting')}</span>
         </button>
       )
     } else if (discardPhase) {
@@ -317,7 +322,7 @@ function AppContent({ onBossBattle }) {
       primaryAction = (
         <button type="button" className="ui-button ui-button--primary table__action" disabled={session.onlineBlocked || (hiddenDraftDiscard && count !== 1)} onClick={handlePrimaryAction}>
           {count > 0 ? <GameIcon name="redraw" /> : <SvgIcon name="check" />}
-          <span>{session.onlineDiscardSubmitted ? 'Waiting' : hiddenDraftDiscard ? 'Discard 1' : count > 0 ? `Redraw ${count}` : 'Keep'}</span>
+          <span>{session.onlineDiscardSubmitted ? t('Waiting') : hiddenDraftDiscard ? t('Discard 1') : count > 0 ? t('Redraw {0}', count) : t('Keep')}</span>
         </button>
       )
     } else {
@@ -329,7 +334,7 @@ function AppContent({ onBossBattle }) {
           disabled={!canStartBattle || isRecyclePicking || (choosingTabletopType && tabletopChoice.needsChoice)}
         >
           <SvgIcon name="swords" />
-          <span>{choosingTabletopType && tabletopChoice.needsChoice ? 'Choose type' : (opponentPreparing ? 'Waiting' : session.localMultiplayer ? 'Ready' : 'Battle')}</span>
+          <span>{choosingTabletopType && tabletopChoice.needsChoice ? t('Choose type') : (opponentPreparing ? t('Waiting') : session.localMultiplayer ? t('Ready') : t('Battle'))}</span>
         </button>
       )
     }
@@ -340,14 +345,14 @@ function AppContent({ onBossBattle }) {
     primaryAction = (
       <button type="button" className="ui-button ui-button--primary table__action table__action--lock"
         disabled={!lineupComplete || game.playerLocked || session.onlineBlocked} onClick={session.lockLineup}>
-        <SvgIcon name="check" /><span>{game.playerLocked ? 'Waiting' : 'Lock in'}</span>
+        <SvgIcon name="check" /><span>{game.playerLocked ? t('Waiting') : t('Lock in')}</span>
       </button>
     )
   }
 
   const phasePips = isDraftMode(game.mode)
     ? <Pips total={draftPickCount(game)} current={game.phase === 'battle-ready' || hiddenDraftDiscard ? draftPickCount(game) + 1 : game.packNumber} done={game.phase === 'battle-ready' || hiddenDraftDiscard ? draftPickCount(game) : game.packNumber - 1} />
-    : game.mode === '20cards' ? <span className="match-score">Round {game.roundIndex + 1} · {matchScore.player} – {matchScore.opponent}</span>
+    : game.mode === '20cards' ? <span className="match-score">{t('Round')} {game.roundIndex + 1} · {matchScore.player} – {matchScore.opponent}</span>
     : <Pips total={2} current={discardPhase ? game.playerDiscardsUsed + 1 : (opponentDiscarding ? game.playerDiscardsUsed : 3)} done={opponentDiscarding ? game.playerDiscardsUsed - 1 : game.playerDiscardsUsed} />
 
   const opponentHandProps = {
@@ -418,8 +423,8 @@ function AppContent({ onBossBattle }) {
         {roomStatus}
       </button> : null}
         {session.opponentAiFeedback?.error ? <div className="ai-status" role="alert">
-          {session.opponentAiFeedback.error}
-          <button type="button" onClick={session.retryOpponentAi}>Retry</button>
+          {t(session.opponentAiFeedback.error)}
+          <button type="button" onClick={session.retryOpponentAi}>{t('Retry')}</button>
         </div> : null}
 
       <main ref={tableRef} className={['table', `table--${layout}`].join(' ')}>
@@ -444,7 +449,7 @@ function AppContent({ onBossBattle }) {
           {!session.localMultiplayer ? <RoomButtons room={room} onOpenRoom={() => setRoomOpen(true)} /> : null}
           {session.localMultiplayer && layout === 'focus' ? <button type="button" className="ui-button local-visibility"
             onClick={session.toggleLocalShowAll} aria-pressed={session.localPlay.showAll}>
-            <SvgIcon name="eye" /><span>{session.localPlay.showAll ? 'Hide' : 'Show all'}</span>
+            <SvgIcon name="eye" /><span>{session.localPlay.showAll ? t('Hide') : t('Show all')}</span>
           </button> : null}
           <ScreenMenu
             onBossBattle={onBossBattle}
@@ -485,7 +490,7 @@ function AppContent({ onBossBattle }) {
         <div className="table__zone table__zone--center">
           {session.localMultiplayer && layout === 'draft' ? <div className="local-turn-notice" role="status"
             key={`${dealId}-${game.packNumber}-${game.picksThisPack}-${localSeat}`}>
-            <GameIcon name="copy" /><span>{draftTurn === 'opponent' ? opponentName : playerName}’s turn</span>
+            <GameIcon name="copy" /><span>{t('{0}’s turn', draftTurn === 'opponent' ? opponentName : playerName)}</span>
           </div> : null}
           {localHandoff ? <LocalHandoff name={playerName} onReveal={session.revealLocalTurn} /> : null}
           {!game.devScenario ? <ShuffleIntro key={dealId} /> : null}
@@ -506,13 +511,13 @@ function AppContent({ onBossBattle }) {
               turn={draftTurn}
             />
           ) : null}
-          {game.secretOpening && opponentThinking && !localHandoff ? <div className="secret-pick-wait" role="status"><SvgIcon name="eye-off" />Opponent choosing a secret card</div> : null}
+          {game.secretOpening && opponentThinking && !localHandoff ? <div className="secret-pick-wait" role="status"><SvgIcon name="eye-off" />{t('Opponent choosing a secret card')}</div> : null}
           {layout === 'focus' ? (
             <HandArea key="player-focus" {...playerHandProps} layout="grid" />
           ) : null}
           {choosingTabletopType && !localHandoff ? (
             <div className="tabletop-choice" role="status">
-              {tabletopChoice.selectedType ? <span className="tabletop-choice__selected">Main type <GameIcon name={tabletopChoice.selectedType} /></span> : <span>Choose your main damage type: tap a highlighted card</span>}
+              {tabletopChoice.selectedType ? <span className="tabletop-choice__selected">{t('Main type')} <GameIcon name={tabletopChoice.selectedType} /></span> : <span>{t('Choose your main damage type: tap a highlighted card')}</span>}
             </div>
           ) : null}
           {layout === 'battle' && settings.tabletop && tabletopLedger ? (
@@ -578,24 +583,24 @@ function AppContent({ onBossBattle }) {
           <EmoteBubble emote={emoteSide === 'player' ? emote : null} side="player" />
           {layout !== 'battle' ? piles : null}
           {setAsideCards.length ? <Pile kind="discard" sections={[]} count={setAsideCards.length}
-            topCard={setAsideCards[setAsideCards.length - 1]} label="Set aside" title="Set aside"
+            topCard={setAsideCards[setAsideCards.length - 1]} label={t('Set aside')} title={t('Set aside')}
             onOpen={() => setSetAsideOpen(true)} /> : null}
           {primaryAction}
           {battleFinished && session.replayPreparation ? (
             <button type="button" className="ui-button ui-button--icon table__action" onClick={session.replayPreparation}
-              aria-label="Replay from preparation" title="Replay from preparation (testing)">
+              aria-label={t('Replay from preparation')} title={t('Replay from preparation (testing)')}>
               <SvgIcon name="rewind" />
             </button>
           ) : null}
           {thirdRoundAvailable && (!session.online || room.record?.role === 'host') ? (
             <button type="button" className="ui-button table__action" onClick={session.seeThirdRound}>
-              <SvgIcon name="eye" /><span>See round 3</span>
+              <SvgIcon name="eye" /><span>{t('See round 3')}</span>
             </button>
           ) : null}
           {battleFinished && (!session.online || room.record?.role === 'host') ? (
             <button type="button" className="ui-button ui-button--primary table__action" onClick={handleMatchContinue}>
               <SvgIcon name="replay" />
-              <span>{nextRoundAvailable ? 'Next round' : 'Again'}</span>
+              <span>{nextRoundAvailable ? t('Next round') : t('Again')}</span>
             </button>
           ) : null}
         </SideRail>
@@ -608,7 +613,7 @@ function AppContent({ onBossBattle }) {
         playerName={playerName}
         opponentName={opponentName}
         spectating={spectating || session.localMultiplayer}
-        newGameLabel={nextRoundAvailable ? `Round ${game.roundIndex + 2}` : session.online && room.record?.role !== 'host' ? 'Room controls' : 'Play again'}
+        newGameLabel={nextRoundAvailable ? t('Round {0}', game.roundIndex + 2) : session.online && room.record?.role !== 'host' ? t('Room controls') : t('Play again')}
         onNewGame={handleMatchContinue}
         matchScore={matchScore}
         optionalRound={game.optionalRound}
@@ -632,7 +637,7 @@ function AppContent({ onBossBattle }) {
         contextHand={playerHand}
       />
       <PileSheet open={setAsideOpen && battleStarted && game.mode === '6draft'} cards={setAsideCards}
-        title="Set aside" onClose={() => setSetAsideOpen(false)} contextHand={playerHand} />
+        title={t('Set aside')} onClose={() => setSetAsideOpen(false)} contextHand={playerHand} />
 
       <TestDeckSheet
         open={testDeckAvailable && deckView === 'test'}
@@ -648,7 +653,7 @@ function AppContent({ onBossBattle }) {
       <HelpSheet open={helpOpen} onClose={() => setHelpOpen(false)} tabletop={settings.tabletop} mode={game.mode} poolMode={game.poolOptions?.mode}
         wildDeck={Boolean(settings.wildDeck)} monsterDeck={settings.monsterDeck} secretCard={Boolean(game.secretCard)} />
       <RoomSheet open={roomSheetOpen} onClose={closeRoomSheet} room={room} />
-      <FactionPicker open={Boolean(isPreBattleReady && session.monsterTransformUid && !localHandoff)} title="Transform Monster stats into…"
+      <FactionPicker open={Boolean(isPreBattleReady && session.monsterTransformUid && !localHandoff)} title={t('Transform Monster stats into…')}
         types={['critter', 'robot', 'dragon']} selectedType={null}
         onChoose={session.chooseMonsterTransform} onClose={session.cancelMonsterTransform} />
       <FactionPicker open={Boolean(isPreBattleReady && factionPickerCard && !localHandoff)}
@@ -675,8 +680,8 @@ function AppContent({ onBossBattle }) {
 
       <InfoOverlay
         visible={Boolean(recycleOverlay && !localHandoff)}
-        title={recycleOverlay?.title ?? 'Notice'}
-        message={recycleOverlay?.message ?? ''}
+        title={t(recycleOverlay?.title ?? 'Notice')}
+        message={t(recycleOverlay?.message ?? '')}
         onClose={closePreBattleInfoOverlay}
       />
       </div>
@@ -685,6 +690,14 @@ function AppContent({ onBossBattle }) {
 }
 
 function App() {
+  const language = useLanguage()
+  useLayoutEffect(() => {
+    document.documentElement.lang = language
+    if (import.meta.env.VITE_ANDROID_WRAPPER === 'true') {
+      window.CRDAndroid?.postMessage(JSON.stringify({ type: 'language', text: language }))
+    }
+  }, [language])
+
   const [bossMode, setBossMode] = useState(() => {
     try { return !new URLSearchParams(window.location.hash.slice(1)).has('room') && localStorage.getItem(BOSS_MODE_STORAGE) === 'true' } catch { return false }
   })

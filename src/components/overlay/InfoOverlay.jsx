@@ -1,6 +1,7 @@
+import { t } from '../../i18n.js'
 import './InfoOverlay.css'
 
-export default function InfoOverlay({ visible, title = 'Notice', message, buttonLabel = 'OK', onClose }) {
+export default function InfoOverlay({ visible, title = t('Notice'), message, buttonLabel = 'OK', onClose }) {
   if (!visible) return null
 
   return (

@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js'
 import { useState } from 'react'
 import './HandArea.css'
 import CardButton from '../card/CardButton'
@@ -117,7 +118,7 @@ export default function HandArea({
             }
 
             const button = <>
-              {secretIds.includes(card.uid) ? <span className="hand-area__secret" title="Secret card · hidden from opponent" aria-label="Secret card · hidden from opponent"><SvgIcon name="eye-off" /></span> : null}
+              {secretIds.includes(card.uid) ? <span className="hand-area__secret" title={t('Secret card · hidden from opponent')} aria-label={t('Secret card · hidden from opponent')}><SvgIcon name="eye-off" /></span> : null}
               {
               <CardButton
                 card={card}

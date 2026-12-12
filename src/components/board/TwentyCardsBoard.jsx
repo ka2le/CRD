@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js'
 import { useMemo, useRef, useState } from 'react'
 import CardButton from '../card/CardButton'
 import CardVisual from '../card/CardVisual'
@@ -155,7 +156,7 @@ export default function TwentyCardsBoard({ pool, lineup, locked, onPlace }) {
 
   function setBoard(element) { boardRef.current = element; measureRef(element) }
 
-  return <section ref={setBoard} className={className} style={style} aria-label="20Cards lineup">
+  return <section ref={setBoard} className={className} style={style} aria-label={t('20Cards lineup')}>
     <div className="twenty-board__layout">
       <div className="twenty-board__lanes">
         {LANES.map(lane => {
@@ -165,7 +166,7 @@ export default function TwentyCardsBoard({ pool, lineup, locked, onPlace }) {
           const lift = drag?.lane === lane ? { transform: `translateY(${drag.y - drag.startY}px)`, zIndex: 3, transition: 'none' } : undefined
           return <div key={lane} className={laneClass} data-lane={lane} style={lift}>
             <button type="button" className="twenty-board__handle" disabled={locked}
-              aria-label={`Round ${lane + 1}. Drag or tap, then tap another round to swap`}
+              aria-label={t('Round {0}. Drag or tap, then tap another round to swap', lane + 1)}
               aria-pressed={selectedLane === lane}
               onPointerDown={event => startGesture(event, { lane })} {...gestureHandlers}
               onClick={() => tapLaneHandle(lane)}>
@@ -179,7 +180,7 @@ export default function TwentyCardsBoard({ pool, lineup, locked, onPlace }) {
               const next = !locked && !card && slot === nextSlot
               return <div className={`twenty-board__slot${target ? ' is-target' : ''}${next ? ' is-next' : ''}`} key={slot} data-lineup-slot={slot}>
                 {card ? cardView(card) : <button type="button" disabled={locked} className="twenty-board__empty"
-                  aria-label={`Round ${lane + 1}, slot ${offset + 1}`}
+                  aria-label={t('Round {0}, slot {1}', lane + 1, offset + 1)}
                   onClick={() => { if (selected) place(selected, slot) }} />}
               </div>
             })}
