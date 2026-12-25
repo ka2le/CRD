@@ -14,7 +14,7 @@ export default function RoomButtons({ room, onOpenRoom }) {
     else room.client.requestEntry()
   }
   return <>
-    {room.record?.role === 'pending' ? null : <button type="button" className={['ui-button', 'online-action', room.copied ? 'is-copied' : '', creating ? 'is-busy' : ''].filter(Boolean).join(' ')}
+    {room.record?.role === 'pending' ? null : <button type="button" className={['ui-button', 'online-action', inRoom ? 'online-action--room' : '', room.copied ? 'is-copied' : '', creating ? 'is-busy' : ''].filter(Boolean).join(' ')}
       disabled={creating} onClick={invite} title={inRoom ? t('Copy the invite link') : t('Create a room and copy its invite link')}>
       <SvgIcon name={room.copied ? 'check' : 'invite'} /><span>{room.copied ? t('Copied') : t('Invite')}</span>
     </button>}

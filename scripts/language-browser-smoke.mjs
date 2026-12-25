@@ -12,7 +12,7 @@ const androidBack = activity.split('val BACK_SCRIPT = """')[1].split('"""')[0]
 const back = async () => assert.equal(await page.evaluate(androidBack.trim()), true)
 const sizes = [{ width: 1360, height: 900 }, { width: 390, height: 844 }, { width: 844, height: 390 }]
 const page = await browser.newPage({ locale: 'sv-SE', viewport: sizes[0], hasTouch: true })
-page.setDefaultTimeout(20000)
+page.setDefaultTimeout(5000)
 page.on('pageerror', error => errors.push(error.message))
 const menu = page.locator('.screen-menu__trigger')
 const preferences = page.locator('.screen-menu__preferences')
@@ -39,11 +39,9 @@ async function check(label, selector) {
   })
   const metrics = await page.locator(selector).first().evaluate(root => {
     const bounds = root.getBoundingClientRect()
-    // The result rays intentionally extend outside the score panel.
-    const content = root.matches('.battle-result__panel') ? root.querySelector('.battle-result__title') : root
     return {
       width: innerWidth, height: innerHeight, left: bounds.left, right: bounds.right,
-      overflow: content.scrollWidth - content.clientWidth,
+      overflow: root.scrollWidth - root.clientWidth,
       untranslated: [...root.querySelectorAll('[title], [aria-label], img[alt], input[placeholder]')]
         .flatMap(el => ['title', 'aria-label', 'alt', 'placeholder'].map(attr => el.getAttribute(attr)))
         .filter(label => label && /\b(Open menu|Opponent|Hidden card|Player [12]|Draft packs|Your hand|Discard pile|Room controls|Change your name|shield|damage|critter|score|cooldown|Neutral damage|recycle_card|draw_2_extra|custom-\d+)\b/i.test(label)),
@@ -131,8 +129,9 @@ try {
   await check('discard', '.table')
   await page.evaluate(() => window.crdDev.result('perfect-balance', { rules: 'abilities-new-cards' }))
   if (await button('Gå till resultatet').count()) await button('Gå till resultatet').click()
-  await check('result', '.battle-result__panel')
-  await button('Visa bordet').click()
+  await check('result', '.table')
+  assert.match(await page.locator('.battle-strip__title').innerText(), /^(Seger|Förlust|Oavgjort)$/i)
+  await button('Spela igen').waitFor()
   await choose('Bosskamp · samarbete')
   await check('boss-setup', '.boss-setup')
   await choose('Bossinställningar')

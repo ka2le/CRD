@@ -1,0 +1,208 @@
+/* The score between the hands: your total | the outcome | theirs. The outcome's place
+   is held from the start, so nothing moves when it lands. */
+.battle-strip {
+  --tone: var(--t0);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  height: 66px;
+  border-block: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, var(--brass-lo) 30%, var(--brass-lo) 70%, transparent) 1;
+  background: linear-gradient(90deg, transparent, rgba(6, 10, 19, 0.82) 26%, rgba(6, 10, 19, 0.82) 74%, transparent);
+}
+
+.battle-strip--player { --tone: var(--brass-hi); }
+.battle-strip--opponent { --tone: #efa3aa; }
+
+.battle-strip__side {
+  --c: var(--brass);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  transition: opacity 0.4s ease;
+}
+
+.battle-strip__side--opponent {
+  --c: #dd8b92;
+  flex-direction: row-reverse;
+}
+
+.battle-strip__name {
+  overflow: hidden;
+  color: var(--t1);
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.battle-strip__total {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12em;
+  color: var(--c);
+  font-family: var(--mono);
+  font-size: 2.75rem;
+  font-weight: 500;
+  line-height: 1;
+  transition: transform 0.45s var(--ease-spring), color 0.3s ease;
+}
+
+/* Two digits wide from the start: the heart stays put while the number climbs. */
+.battle-strip__number { display: inline-block; min-width: 2ch; text-align: right; animation: strip-tick 0.22s var(--ease-out); }
+.battle-strip__total .g-icon { color: var(--damage); font-size: 0.5em; }
+
+.battle-strip__side.is-waiting { opacity: 0.4; }
+.battle-strip__side.is-loss { opacity: 0.5; }
+.battle-strip__side.is-win .battle-strip__total { transform: scale(1.14); }
+.battle-strip__side--player.is-win .battle-strip__total { color: var(--brass-hi); }
+.battle-strip__side--opponent.is-win .battle-strip__total { color: #f4a9b0; }
+.battle-strip__side.is-win .battle-strip__name { color: var(--t0); }
+
+.battle-strip__outcome {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  text-align: center;
+}
+
+.battle-strip__swords { color: var(--brass-lo); font-size: 1.7rem; }
+.battle-strip--compare .battle-strip__swords { animation: strip-clash 0.42s var(--ease-spring); }
+
+.battle-strip__title {
+  color: var(--tone);
+  font-family: var(--display);
+  font-size: 2.1rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-indent: 0.12em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
+  animation: strip-land 0.5s var(--ease-spring);
+}
+
+.battle-strip__title--name {
+  max-width: 15em;
+  font-size: 1.3rem;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+  text-indent: 0;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.battle-strip__note {
+  color: var(--t1);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.1;
+  animation: strip-note 0.4s ease 0.25s both;
+}
+
+/* Above or below a name the number is centred on it instead. */
+@media (max-width: 699px), (orientation: landscape) and (max-height: 520px) {
+  .battle-strip__number { min-width: 0; }
+}
+
+/* The winning set: a flat ring in its player's colour and one short hop along the row. */
+.hand-area--won .card__frame {
+  opacity: 1;
+  background: var(--hand-side);
+}
+
+.hand-area--won .hand-area__slot {
+  animation: won-hop 0.5s var(--ease-out) calc(var(--i, 0) * 65ms) both;
+}
+
+@keyframes strip-tick {
+  from { transform: scale(1.18); }
+  to { transform: none; }
+}
+
+@keyframes strip-clash {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.5) rotate(-8deg); }
+  100% { transform: scale(1); }
+}
+
+@keyframes strip-land {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes strip-note {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes won-hop {
+  0%, 100% { transform: none; }
+  40% { transform: translateY(-3.5%); }
+}
+
+/* Upright: names above their totals. */
+@media (max-width: 699px) {
+  .battle-strip {
+    grid-template-columns: minmax(0, 1fr) minmax(136px, auto) minmax(0, 1fr);
+    gap: 6px;
+    height: 58px;
+    background: linear-gradient(90deg, rgba(6, 10, 19, 0.3), rgba(6, 10, 19, 0.82) 30%, rgba(6, 10, 19, 0.82) 70%, rgba(6, 10, 19, 0.3));
+  }
+
+  .battle-strip__side,
+  .battle-strip__side--opponent {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+  }
+
+  .battle-strip__name { max-width: 100%; font-size: 0.7rem; }
+  .battle-strip__total { font-size: 2rem; }
+  .battle-strip__title { font-size: 1.35rem; letter-spacing: 0.08em; text-indent: 0.08em; }
+  .battle-strip__title--name { max-width: 9.5em; font-size: 0.95rem; letter-spacing: 0.02em; text-indent: 0; }
+  .battle-strip__note { max-width: 15em; font-size: 0.68rem; }
+}
+
+/* On its side a phone has width to spare and no height: the score stands beside the
+   hands, their total by their cards and yours by yours. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .table--battle:has(.battle-strip) {
+    grid-template-columns: minmax(0, 1fr) 128px;
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+
+  .table--battle:has(.battle-strip) > .side-rail { grid-column: 1 / -1; }
+  .table--battle:has(.battle-strip) > .table__zone--opponent { grid-area: 2 / 1; padding-right: 0; }
+  .table--battle:has(.battle-strip) > .table__zone--player { grid-area: 3 / 1; padding-right: 0; }
+  .table--battle:has(.battle-strip) > .table__zone--center { grid-area: 2 / 2 / 4 / 3; align-items: stretch; padding-left: 0; }
+
+  .battle-strip {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 4px;
+    height: 100%;
+    border: 0;
+    border-image: none;
+    background: linear-gradient(180deg, transparent, rgba(6, 10, 19, 0.7) 25%, rgba(6, 10, 19, 0.7) 75%, transparent);
+  }
+
+  .battle-strip__side,
+  .battle-strip__side--opponent {
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  .battle-strip__side--opponent { grid-row: 1; }
+  .battle-strip__outcome { grid-row: 2; min-height: 44px; }
+  .battle-strip__side--player { grid-row: 3; flex-direction: column-reverse; }
+  .battle-strip__name { max-width: 100%; font-size: 0.72rem; }
+  .battle-strip__total { font-size: 2.3rem; }
+  .battle-strip__title { font-size: 1.2rem; letter-spacing: 0.05em; text-indent: 0.05em; }
+  .battle-strip__title--name { max-width: 100%; font-size: 0.95rem; letter-spacing: 0; text-indent: 0; }
+  .battle-strip__note { max-width: 100%; font-size: 0.68rem; }
+}

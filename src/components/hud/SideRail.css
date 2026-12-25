@@ -47,6 +47,34 @@
   border-color: color-mix(in srgb, var(--side) 45%, transparent);
 }
 
+/* Whose turn it is: boxed and compact, never more than the name. */
+.side-rail__turn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  max-width: min(280px, 40vw);
+  padding: 4px 11px;
+  border: 1px solid var(--b2);
+  border-radius: 5px;
+  background: var(--surface-lo);
+  color: var(--t1);
+  font-size: 0.85rem;
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+}
+
+.side-rail--turn .side-rail__turn { border-color: var(--side); color: var(--brass-hi); }
+.side-rail--opponent.side-rail--turn .side-rail__turn { color: #efb1b7; }
+.side-rail__turn strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-rail__turn-direction { flex: 0 0 auto; font-weight: 800; }
+
+/* The same label unseen, in both rows: its place is there whoever's turn it is. */
+.side-rail__turn--space { visibility: hidden; }
+.side-rail__turn--space::before { content: '↓'; font-weight: 800; }
+.side-rail__turn--space::after { content: attr(data-label); overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+
 .side-rail--turn .side-rail__marker {
   opacity: 1;
   animation: rail-marker 1.2s ease-in-out infinite alternate;
@@ -56,9 +84,111 @@
   border-color: color-mix(in srgb, var(--side) 70%, transparent);
 }
 
-.side-rail__spacer {
-  flex: 1 1 auto;
+/* ---------- The two rows of the table ----------
+   Who and their set | whose turn | their piles and buttons. The outer columns are
+   equal, so the turn sits in the middle of the table; it gives way sideways before
+   it would ever lie over its neighbours. */
+.table > .side-rail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(min-content, 1fr);
+  gap: 0 14px;
 }
+
+.table > .side-rail--player {
+  height: calc(var(--dock-h) + var(--rail-bottom));
+}
+
+.side-rail__who {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  height: 100%;
+  container: rail-who / inline-size;
+}
+
+/* The same width for both names, so the numbers after them line up. When space runs
+   short a name gives way before any number does, but there is always a name to read. */
+.side-rail__identity {
+  flex: 0 1000 var(--who-w, 136px);
+  min-width: 60px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.table > .side-rail > .side-rail__turn {
+  grid-area: 1 / 2;
+}
+
+.side-rail__right {
+  grid-column: 3;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  height: 100%;
+}
+
+/* No turn to show: its column and the space around it are free. */
+.side-rail__who + .side-rail__right { grid-column: 2 / -1; }
+
+/* Up to a laptop's width half a row is too short for a name and a full score, so the turn
+   stands by the piles and the left part gets all that the buttons leave. */
+@media (min-width: 700px) and (max-width: 1519px), (orientation: landscape) and (max-height: 520px) {
+  .table > .side-rail { grid-template-columns: minmax(0, 1fr) auto auto; }
+}
+
+@media (min-width: 700px) and (max-width: 1279px), (orientation: landscape) and (max-height: 520px) {
+  .table { --who-w: 118px; }
+  .side-rail__who { gap: 14px; }
+  .side-rail .name-editor__pen { display: none; }
+}
+
+@media (min-width: 700px) and (max-width: 819px) and (min-height: 521px) {
+  .table { --who-w: 100px; }
+}
+
+/* The row whose move it is, or that won, is lit and edged in its own colour.
+   The side sets the colours and one rule lights the row: the build groups a list with
+   :has() into a single, stronger selector, so a second rule for one side would lose. */
+.side-rail--player {
+  --lit: linear-gradient(180deg, #1d2e4f, #101c33);
+  --lit-edge: inset 0 1px 0 var(--side), 0 -4px 14px rgba(0, 0, 0, 0.4);
+}
+
+.side-rail--opponent {
+  --lit: linear-gradient(180deg, #171526, #2c2237);
+  --lit-edge: inset 0 -1px 0 var(--side), 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+.table--draft > .side-rail--turn,
+.table > .side-rail--winner,
+.table > .side-rail:has(.ttr-row.is-current) {
+  border-color: var(--side);
+  background: var(--lit);
+  box-shadow: var(--lit-edge);
+}
+
+/* Online the wins stand after the name; the column grows with the window to hold both. */
+.table:has(.player-identity__wins) { --who-w: clamp(142px, calc(142px + (100vw - 1024px) * 0.6), 188px); }
+
+.table > .side-rail .pile { --pile-w: calc(var(--dock-h) * 0.56); }
+
+.table--draft > .side-rail--turn .side-rail__marker {
+  width: 4px;
+  animation: none;
+}
+
+/* ---------- Names ---------- */
+.player-identity { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; }
+.player-identity strong,
+.player-identity .name-editor { max-width: 15em; }
+.player-identity strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-identity input.name-editor--editing { height: 24px; font-size: 0.82rem; }
+.player-identity__dot { width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; background: var(--t1); }
+.player-identity__dot.is-online { background: #8cce9a; }
+.player-identity__wins { flex-shrink: 0; font-size: 0.7rem; color: var(--t1); white-space: nowrap; }
 
 /* Stat chips */
 .stat-chips {
@@ -181,10 +311,14 @@
 .thinking-dots--progress .is-done { opacity: 0.8; }
 .thinking-dots--progress .is-current { animation: thinking 1.3s ease-in-out infinite; }
 
-/* Battle vitals */
+/* Battle vitals (the timed rules) */
+.table > .side-rail--battle {
+  grid-template-columns: minmax(130px, 0.4fr) minmax(0, 1fr) auto;
+}
+
 .side-rail__vitals {
   position: relative;
-  flex: 1 1 auto;
+  grid-column: 2;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -335,45 +469,6 @@
   80% { transform: translateX(2px); }
 }
 
-@media (max-width: 460px) {
-  .side-rail--crowded .avg-chip {
-    display: none;
-  }
-
-  .side-rail--crowded .stat-chips {
-    gap: 5px;
-  }
-
-  .side-rail--crowded .stat-chip {
-    font-size: 0.8rem;
-  }
-
-  .side-rail--crowded .stat-chip .g-icon {
-    font-size: 1rem;
-  }
-}
-
-@media (max-width: 420px) {
-  .side-rail {
-    gap: 8px;
-    --rail-pad-l: calc(var(--inset-l, 6px) + 11px);
-    --rail-pad-r: calc(var(--inset-r, 6px) + 6px);
-  }
-
-  .stat-chips {
-    gap: 7px;
-  }
-
-  .stat-chip {
-    font-size: 0.85rem;
-  }
-
-  .health__track {
-    gap: 1px;
-    height: 12px;
-  }
-}
-
 .side-rail--opponent .side-rail__hit,
 .side-rail--opponent .side-rail__block {
   animation-name: hit-pop-down;
@@ -384,4 +479,80 @@
   20% { opacity: 1; transform: translate(-50%, -40%) scale(1.25); }
   70% { opacity: 1; transform: translate(-50%, -10%) scale(1); }
   100% { opacity: 0; transform: translate(-50%, 40%) scale(0.95); }
+}
+
+@media (max-width: 420px) {
+  .side-rail {
+    gap: 8px;
+    --rail-pad-l: calc(var(--inset-l, 6px) + 11px);
+    --rail-pad-r: calc(var(--inset-r, 6px) + 6px);
+  }
+
+  .health__track {
+    gap: 1px;
+    height: 12px;
+  }
+}
+
+/* Upright phones: the numbers get a line of their own along the cards they count,
+   and the name shares the outer line with the turn and the buttons. */
+@media (max-width: 699px) and (orientation: portrait), (max-width: 699px) and (min-height: 521px) {
+  .table {
+    --rail-h: 40px;
+    --dock-h: 52px;
+  }
+
+  .table > .side-rail {
+    grid-template-rows: auto auto;
+    height: auto;
+    column-gap: 8px;
+  }
+
+  .table > .side-rail > .side-rail__who { display: contents; }
+  .side-rail__identity { grid-column: 1; min-width: 0; }
+  .side-rail__right { gap: 8px; }
+  .side-rail__turn { max-width: 36vw; padding: 3px 8px; font-size: 0.74rem; }
+  .side-rail__turn-direction,
+  .side-rail__turn--space { display: none; }
+  .player-identity { gap: 7px; font-size: 0.8rem; }
+  .side-rail .name-editor__pen { display: none; }
+
+  .table > .side-rail--opponent :is(.side-rail__identity, .side-rail__turn, .side-rail__right) { grid-row: 1; }
+  .table > .side-rail--opponent > .side-rail__right { height: var(--rail-h); }
+  .table > .side-rail--player :is(.side-rail__identity, .side-rail__turn, .side-rail__right) { grid-row: 2; }
+  .table > .side-rail--player > .side-rail__right { height: var(--dock-h); }
+
+  /* No width of its own: a long line of numbers must not push the names above it aside. */
+  .table > .side-rail .set-row { grid-column: 1 / -1; width: 0; min-width: 100%; height: var(--set-h); }
+  .table > .side-rail--opponent .set-row { grid-row: 2; margin-bottom: 4px; }
+  .table > .side-rail--player .set-row { grid-row: 1; margin-top: 4px; }
+
+  .table > .side-rail--battle { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .table > .side-rail--battle .set-row { grid-column: 1; }
+  .table > .side-rail--battle .side-rail__vitals { grid-column: 2 / -1; }
+  .table > .side-rail--battle.side-rail--opponent .side-rail__vitals { grid-row: 2; }
+  .table > .side-rail--battle.side-rail--player .side-rail__vitals { grid-row: 1; }
+}
+
+/* Phones on their side: one tight line. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .table { --who-w: 104px; }
+  .table:has(.player-identity__wins) { --who-w: 150px; }
+  .table > .side-rail { column-gap: 10px; }
+  .side-rail__who { gap: 12px; }
+  .side-rail__right { gap: 8px; }
+  .side-rail__turn { padding: 3px 9px; font-size: 0.78rem; }
+  .player-identity { font-size: 0.76rem; }
+}
+
+/* Small ones: the lit row says that it is the opponent's turn, and on the smallest that it
+   is yours too. The words are for screen readers. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 739px) {
+  .side-rail--opponent > .side-rail__turn { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 639px) {
+  .side-rail__turn { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+  .side-rail__identity { min-width: 52px; }
+  .table__piles > .pips { display: none; }
 }

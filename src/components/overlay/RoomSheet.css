@@ -79,37 +79,17 @@ input.name-editor--editing { cursor: text; width: 14em; max-width: 60vw; padding
 .online-controls.has-requests { border-color: var(--special); color: var(--special); }
 .online-controls__badge { position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: var(--special); color: #140f1c; font-size: .62rem; line-height: 16px; letter-spacing: 0; }
 
-/* ---------- Identities beside the hands ---------- */
-.side-rail--named { height: calc(var(--rail-h) + 23px + var(--rail-top) + var(--rail-bottom)); padding-top: calc(23px + var(--rail-top)); }
-.table > .side-rail--player.side-rail--named { height: calc(var(--dock-h) + 23px + var(--rail-bottom)); }
-.side-rail__identity { display: flex; align-items: center; gap: 8px; position: absolute; top: calc(5px + var(--rail-top)); left: var(--rail-pad-l); right: var(--rail-pad-r); height: 19px; }
-.player-identity { display: flex; align-items: center; gap: 8px; height: 100%; font-size: .76rem; min-width: 0; }
-.player-identity strong { max-width: 50vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.player-identity .name-editor { max-width: 50vw; }
-.player-identity input.name-editor--editing { height: 20px; box-sizing: border-box; font-size: .76rem; }
-.player-identity__dot { width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; background: var(--t1); }
-.player-identity__dot.is-online { background: #8cce9a; }
-.player-identity__wins { font-size: .68rem; color: var(--t1); }
 .battle-result__winner { text-align: center; color: var(--t0); margin: -8px 0 16px; }
 
 @media (max-width: 600px) {
-  .side-rail--opponent .pips, .side-rail--opponent .avg-chip { display: none; }
-  .side-rail--opponent { gap: 6px; }
-  .side-rail--opponent .stat-chips { gap: 6px; }
   .online-action { font-size: .62rem; padding: 5px 8px; min-width: 0; }
   .online-controls { padding: 5px 7px; }
-  .room-status { top: auto; bottom: 84px; max-width: 90vw; }
+  .room-status { top: auto; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); max-width: 90vw; }
   .room-request { flex-wrap: wrap; }
 }
-.side-rail--named .side-rail__marker { top: calc(8px + var(--rail-top)); bottom: calc(8px + var(--rail-bottom)); }
 
-/* Phone landscape: height is scarce, so names sit inline before the stats instead of
-   on their own row above them. The rails keep their unnamed height, leaving more room for cards. */
-@media (orientation: landscape) and (max-height: 520px) {
-  .side-rail--named { height: calc(var(--rail-h) + var(--rail-top) + var(--rail-bottom)); padding-top: var(--rail-top); }
-  .table > .side-rail--player.side-rail--named { height: calc(var(--dock-h) + var(--rail-bottom)); }
-  .side-rail__identity { position: static; flex: 0 1 auto; min-width: 0; max-width: 30vw; }
-  .player-identity { gap: 6px; }
-  .player-identity strong, .player-identity .name-editor { max-width: 22vw; }
-  .side-rail--named .side-rail__marker { top: calc(var(--rail-top) + 22%); bottom: calc(var(--rail-bottom) + 22%); }
+/* Narrow rows: whose turn it is needs the room more than the word does. */
+@media (max-width: 699px) {
+  .online-action--room { width: 34px; padding: 0; }
+  .online-action--room > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }

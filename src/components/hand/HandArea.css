@@ -1,10 +1,15 @@
 .hand-area {
+  --hand-side: var(--player);
   position: relative;
   min-height: 0;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.hand-area--opponent {
+  --hand-side: var(--opponent);
 }
 
 .hand-area--grid {
@@ -18,11 +23,12 @@
   width: 100%;
 }
 
+/* Half-card columns (set inline), so a shorter row sits centred under a longer one. */
 .hand-area--grid .hand-area__row {
-  flex-wrap: wrap;
+  display: grid;
+  justify-items: center;
   align-content: center;
-  gap: var(--hand-gap);
-  margin-inline: auto;
+  row-gap: var(--hand-gap);
 }
 
 .hand-area--row .hand-area__row {
@@ -38,7 +44,6 @@
   position: relative;
   flex: 0 0 auto;
   perspective: 1100px;
-  transition: width 0.35s var(--ease-out), margin 0.35s var(--ease-out);
 }
 
 /* Fanned overlap: slight arc so the stack reads as a held hand. */
@@ -50,19 +55,19 @@
   box-shadow: -6px 0 14px rgba(0, 0, 0, 0.55);
 }
 
+/* A place waiting for a card: pressed into the felt, exactly card sized. */
 .hand-area__slot--empty {
   aspect-ratio: 635 / 888;
   border-radius: calc(var(--card-w) * var(--card-round, 0.035));
-  border: 1px dashed rgba(214, 190, 140, 0.1);
-  background: rgba(214, 190, 140, 0.015);
+  background: var(--recess);
+  box-shadow: var(--recess-edge);
+  transition: box-shadow 0.3s ease, background 0.3s ease;
 }
 
-.hand-area--opponent .hand-area__slot--empty {
-  border-color: rgba(199, 115, 122, 0.16);
-}
-
-.hand-area--player .hand-area__slot--empty {
-  border-color: rgba(214, 190, 140, 0.18);
+/* The next card lands here. */
+.hand-area__slot--next {
+  background: color-mix(in srgb, var(--hand-side) 5%, var(--recess));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--hand-side) 72%, transparent);
 }
 .hand-area__secret {
   position: absolute; z-index: 10; top: -16px; left: 50%; transform: translateX(-50%);

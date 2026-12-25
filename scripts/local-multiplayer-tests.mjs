@@ -46,6 +46,8 @@ test('same-screen selection survives mode changes, reload and names without rede
   assert(compatibleGameVersion('63f6f86971550562', 'new-presentation-build'))
   assert(compatibleGameVersion('52b42449457db8ef', 'new-presentation-build'))
   assert(compatibleGameVersion('63f6f86971550562:rooms-2', 'new-presentation-build:rooms-2'))
+  assert(compatibleGameVersion('0437bffac4beffb2', 'new-presentation-build'))
+  assert(compatibleGameVersion('0437bffac4beffb2:rooms-2', 'new-presentation-build:rooms-2'))
   assert(!compatibleGameVersion('unrelated-rules', 'new-presentation-build'))
   let state = initial()
   const game = state.game

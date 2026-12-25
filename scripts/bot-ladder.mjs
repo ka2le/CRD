@@ -6,12 +6,14 @@ import { createHeadlessGame, stepHeadlessGame, chooseHeadlessBaselineAction } fr
 import { searchDecision, searchPreparationDecision } from '../src/game/searchAi.js'
 import { BOT_SEARCH_PROFILES, getDecisionOptions } from '../src/game/opponentAi.js'
 import { chooseResearchAiDecision } from '../src/game/researchAi.js'
+import { chooseFelixDecision } from '../src/game/felixBot.js'
+import { chooseFastPreparation } from '../src/game/fastPreparation.js'
 
 const [botA = 'dan', botB = 'sven', mode = 'draft', gamesArg = '100', rules = 'abilities-main', seedArg = '700000'] = process.argv.slice(2)
 const games = Number(gamesArg)
 const firstSeed = Number(seedArg)
-if (![botA, botB].every((bot) => ['rolf', 'inga', 'sven', 'dan', 'david'].includes(bot))) throw new Error('Unknown bot')
-if ([botA, botB].includes('dan') && mode !== 'draft') throw Error('DanBot is Draft-only')
+if (![botA, botB].every((bot) => ['rolf', 'inga', 'sven', 'dan', 'felix', 'david'].includes(bot))) throw new Error('Unknown bot')
+if ([botA, botB].some(bot => ['dan','felix'].includes(bot)) && mode !== 'draft') throw Error('DanBot/FelixBot are Draft-only')
 if ([botA, botB].includes('david') && mode !== 'five-hand-discard') throw Error('DavidBot is Discard-only')
 const override = process.env.INGA_SAMPLES ? Number(process.env.INGA_SAMPLES) : null
 const profile = (bot) => {
@@ -34,7 +36,9 @@ for (let game = 0; game < games; game += 1) {
     const config = profile(bot)
     let action = chooseHeadlessBaselineAction(state)
     decisions += 1
-    if (bot === 'dan' || bot === 'david') {
+    if (bot === 'felix') {
+      action = (state.preparation ? await chooseFastPreparation(state, { discardSixLookup: false }) : chooseFelixDecision(state.game, state.actor)).action
+    } else if (bot === 'dan' || bot === 'david') {
       action = (await chooseResearchAiDecision(state, { seed: firstSeed * 7 + decisions })).action
     } else if (config && !state.preparation) {
       action = searchDecision(state.game, state.actor, { ...config.decision, seed: firstSeed * 7 + decisions }).action

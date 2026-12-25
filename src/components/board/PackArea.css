@@ -9,24 +9,22 @@
 
 .pack-area__grid {
   position: relative;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   justify-content: center;
+  justify-items: center;
   align-content: center;
   width: 100%;
 }
 
 .pack-area__slot {
   position: relative;
-  flex: 0 0 auto;
   aspect-ratio: 635 / 888;
   perspective: 1100px;
 }
 
-.pack-area__slot--empty::after {
-  content: '';
-  position: absolute;
-  inset: 4%;
+/* A taken card leaves its own shape in the felt. */
+.pack-area__slot--empty {
   border-radius: calc(var(--card-w) * var(--card-round, 0.035));
-  border: 1px dashed rgba(214, 190, 140, 0.1);
+  background: var(--recess);
+  box-shadow: var(--recess-edge);
 }

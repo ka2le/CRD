@@ -45,10 +45,16 @@
   --gold: var(--player);
   --r: 6px;
   --card-round: 0.035;
+  /* A card's empty place, pressed into the felt. */
+  --recess: rgba(4, 8, 16, 0.34);
+  --recess-edge: inset 0 2px 9px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(214, 190, 140, 0.09);
   --gap: 6px;
   --pad: 6px;
   --rail-h: 44px;
   --dock-h: 58px;
+  --set-h: 26px;
+  /* The confirm button keeps this place in the lower right corner in every phase. */
+  --confirm-w: 168px;
   --font: 'Manrope', system-ui, sans-serif;
   --display: 'Cinzel', 'Times New Roman', serif;
   --mono: 'DM Mono', ui-monospace, monospace;

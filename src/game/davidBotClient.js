@@ -23,7 +23,7 @@ export function requestDavidAction(game, { side = 'opponent', config = {}, signa
         event.preventDefault?.()
         finish(null, new Error('DavidBot could not finish this turn. Please retry.'))
       }
-      worker.postMessage({ game, side, config })
+      worker.postMessage({ game, side, config, reportProgress: typeof onProgress === 'function' })
     } catch (error) { finish(null, error) }
   })
 }

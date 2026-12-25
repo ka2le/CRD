@@ -112,11 +112,11 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.evaluate(() => window.crdDev.result('monsters', { rules: 'monsters' }))
   await page.getByRole('button', { name: 'Skip to result', exact: true }).click()
-  await page.getByRole('button', { name: 'View the table', exact: true }).click()
+  await page.locator('.battle-strip__title').waitFor()
   await page.waitForTimeout(500)
   await page.screenshot({ path: `${output}/battle-mobile.png` })
   assert.equal(await page.locator('.ttr-cell--monster').count(), 2)
-  assert(!/NaN/.test(await page.locator('.ttr').innerText()))
+  assert(!/NaN/.test((await page.locator('.set-row--count, .battle-strip').allInnerTexts()).join(' ')))
   await collection()
   // The editor remains open in component state until the page reloads.
   if (await page.getByRole('button', { name: 'Edit deck counts', exact: true }).count()) await page.getByRole('button', { name: 'Edit deck counts', exact: true }).click()

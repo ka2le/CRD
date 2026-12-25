@@ -108,7 +108,9 @@ try {
     assert.equal(await page.locator('.hand-area--opponent .card:not(.card--facedown)').count(), 0)
     await install('battle')
     await verifyLayout('battle')
-    await page.getByRole('button', { name: 'View the table', exact: true }).click()
+    // The result stands between the hands; nothing has to be closed to see the cards.
+    await page.locator('.battle-strip__title').waitFor()
+    assert.equal(await page.locator('.battle-result').count(), 0)
     await page.getByRole('button', { name: /Set aside/ }).click()
     assert.equal(await page.locator('.sheet-cards .card').count(), 2)
     await page.getByRole('button', { name: 'Close', exact: true }).click()

@@ -447,6 +447,129 @@ test('new invitations switch rooms while retaining the remembered name; malforme
 })
 
 
+function roomTransport() {
+  const requests = []
+  class Socket {
+    close() { this.closed = true }
+  }
+  const instance = new Client({ storage: memoryStorage(), WebSocketImpl: Socket,
+    fetchImpl(url, options) {
+      // Intentionally deliver even cancelled requests to exercise late callbacks.
+      const request = Promise.withResolvers()
+      requests.push({ ...request, url, signal: options.signal })
+      return request.promise
+    } })
+  instance.start()
+  function invite(letter) {
+    instance.followInvite('#room=' + letter.repeat(20) + '&relay=https%3A%2F%2Frooms.example.com')
+    return instance.cached.entry
+  }
+  async function join(letter) {
+    const pending = instance.enter(invite(letter))
+    requests.at(-1).resolve(Response.json({ role: 'guest' }))
+    await pending
+    return instance.socket
+  }
+  return { instance, invite, join, requests }
+}
+
+test('cancel and retry immediately, ignoring stale callbacks and late join success or failure', async () => {
+  for (const oldFirst of [true, false]) {
+    const { instance, invite, requests } = roomTransport()
+    const first = invite('a')
+    const old = instance.enter(first)
+    if (oldFirst) instance.cancelEntry()
+    const next = invite('b')
+    const current = instance.enter(next)
+    await instance.enter(first)
+    await instance.enter(next)
+    assert.equal(requests.length, 2)
+    assert(requests[0].signal.aborted)
+    assert(requests[1].url.endsWith('/' + next.id + '/join'))
+    if (oldFirst) {
+      requests[0].resolve(Response.json({ role: 'guest' }))
+      await old
+      assert.equal(instance.record, null)
+      assert.equal(instance.cached.entry, next)
+      await instance.enter(next)
+      assert.equal(requests.length, 2)
+    }
+    requests[1].resolve(Response.json({ role: 'guest' }))
+    await current
+    if (!oldFirst) {
+      requests[0].reject(new Error('old network failure'))
+      await old
+    }
+    assert.equal(instance.record.id, next.id)
+    assert.equal(instance.cached.error, '')
+    assert.equal(instance.cached.entry, null)
+    instance.stop()
+  }
+})
+
+test('cancellation during the response body allows a same-room retry and preserves current errors', async () => {
+  const { instance, invite, requests } = roomTransport()
+  const body = Promise.withResolvers()
+  const old = instance.enter(invite('a'))
+  requests[0].resolve({ ok: true, json: () => body.promise })
+  await Promise.resolve()
+  instance.cancelEntry()
+  const current = instance.enter(invite('a'))
+  body.resolve({ role: 'guest' })
+  await old
+  assert.equal(instance.record, null)
+  requests[1].resolve(Response.json({ error: 'Try again' }, { status: 503 }))
+  await assert.rejects(current, /Try again/)
+  instance.stop()
+})
+
+test('retired sockets cannot change a replacement connection or room', async (t) => {
+  const { instance, join, requests } = roomTransport()
+  t.after(() => instance.stop())
+  const first = await join('a')
+  const { onopen, onmessage, onerror, onclose } = first
+  instance.connect()
+  assert(first.closed)
+  onmessage({ data: '{"type":"removed"}' })
+  assert.equal(instance.record.id, 'a'.repeat(20))
+  const second = await join('b')
+  onopen()
+  await onerror()
+  onclose({ code: 4001 })
+  onmessage({ data: '{"type":"closed"}' })
+  assert.equal(requests.length, 2)
+  assert.equal(instance.socket, second)
+  assert.equal(instance.cached.connection, 'connecting')
+  assert.equal(instance.cached.error, '')
+  assert.equal(instance.record.id, 'b'.repeat(20))
+  second.onmessage({ data: '{"type":"removed","error":"Removed"}' })
+  assert.equal(instance.record, null)
+  assert.equal(instance.cached.error, 'Removed')
+})
+
+test('resume revocation after socket close applies only to the same room and credentials', async () => {
+  for (const status of [401, 404]) for (const replace of [false, true]) {
+    const { instance, join, requests } = roomTransport()
+    const ws = await join('a')
+    const check = ws.onerror()
+    const body = Promise.withResolvers()
+    requests[1].resolve({ status, json: () => body.promise })
+    await Promise.resolve()
+    ws.onclose({ code: 1006 })
+    if (replace) await join('b')
+    body.resolve({ error: 'Access ended' })
+    await check
+    if (replace) {
+      assert.equal(instance.record.id, 'b'.repeat(20))
+      assert.equal(instance.cached.error, '')
+    } else {
+      assert.equal(instance.record, null)
+      assert.equal(instance.cached.error, 'Access ended')
+    }
+    instance.stop()
+  }
+})
+
 test('simultaneous discard locks either seat first, preserves both hands until ready, and resolves both passes atomically', () => {
   for (const first of ['host', 'guest']) for (const count of [0, 2, 5]) {
     let state = gameApi.startRoomGame(initial('five-hand-discard'))

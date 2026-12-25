@@ -216,38 +216,8 @@
 .ttr-row.is-win .ttr-sum__total { color: var(--brass-hi); text-shadow: 0 0 10px rgba(238, 223, 187, 0.6); }
 .ttr-row.is-loss { opacity: 0.62; }
 
-.ttr__controls {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  width: 76px;
-}
-
-.ttr__controls .ui-button--icon { min-width: 36px; min-height: 36px; }
-
-.ttr__speed--on {
-  color: var(--player);
-  border-color: color-mix(in srgb, var(--player) 60%, transparent);
-  background: rgba(214, 190, 140, 0.1);
-}
-
-.ttr__result-icon { display: none; }
-
-.ttr__result {
-  animation: ttr-pop 0.4s var(--ease-spring);
-  display: block;
-  width: 100%;
-  min-width: 0;
-  min-height: 36px;
-  padding: 5px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.7rem;
-}
-
 .ttr__fx {
+  --ttr-neutral: #d7dbe1;
   position: fixed;
   inset: 0;
   z-index: 55;
@@ -332,12 +302,7 @@
   to { filter: drop-shadow(0 0 9px var(--critter)) brightness(1.25); transform: scale(1.18); }
 }
 
-@keyframes ttr-pop {
-  from { transform: scale(0.7); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
-}
-
-/* Narrow phones keep each player's equation inline, with controls alongside. */
+/* Narrow phones keep each player's equation inline. */
 @media (max-width: 640px) {
   .ttr { gap: 4px; }
   .ttr-row { gap: 3px; padding: 3px 5px 3px 9px; }
@@ -345,9 +310,6 @@
   .ttr-cell { gap: 2px; padding: 3px 2px; font-size: 0.68rem; }
   .ttr-cell__dmg { padding-left: 2px; }
   .ttr-sum { gap: 0.15em; font-size: 0.68rem; }
-  .ttr__controls { width: 36px; flex-direction: column; }
-  .ttr__result-label { display: none; }
-  .ttr__result-icon { display: inline-flex; font-size: 1.1rem; }
   .ttr-banner { font-size: 2.3rem; }
   .ttr-banner--pill { font-size: 1.6rem; }
   .ttr-banner--crown .g-icon { font-size: 3.4rem; }

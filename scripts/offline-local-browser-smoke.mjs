@@ -150,7 +150,7 @@ try {
     assert.equal(handoff, turn !== 2, 'P2 keeps the device between discard passes')
     if (handoff) {
       assert.equal(await page.locator('.hand-area .card:not(.card--facedown)').count(), 0)
-      assert.equal(await page.locator('.stat-chips').count(), 0)
+      assert.equal(await page.locator('.stat-chips, .set-cell').count(), 0, 'a covered hand keeps its numbers to itself')
       await reveal()
     } else {
       assert.equal(await page.locator('.local-handoff').count(), 0)

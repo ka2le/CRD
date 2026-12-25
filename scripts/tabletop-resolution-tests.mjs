@@ -174,14 +174,35 @@ test('the animation-only release preserves the preceding saved games and rooms',
 test('completed and animation-off resolutions render the final ability-adjusted ledger', async () => {
   const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' })
   try {
-    const { default: Resolution, LiveTabletopLedger } = await server.ssrLoadModule('/src/components/battle/TabletopResolution.jsx')
+    const { LiveTabletopLedger } = await server.ssrLoadModule('/src/components/battle/TabletopResolution.jsx')
+    const { default: BattleStrip, SetCount } = await server.ssrLoadModule('/src/components/battle/BattleStrip.jsx')
+    const { createBattleCount, runningTotal } = await server.ssrLoadModule('/src/components/battle/battleCount.js')
     const { game } = createDevScenario({ name: 'bonuses' })
     const result = resolveTabletopBattle(game.playerHand, game.opponentHand, { playerType: chooseTabletopType(game.playerHand) })
-    for (const props of [{ animate: true, finished: true }, { animate: false, finished: false }]) {
-      const html = renderToStaticMarkup(createElement(Resolution, { result, ...props }))
-      assert.match(html, /ttr--done/)
-      for (const side of RESOLUTION_SIDES) {
-        assert.match(html, new RegExp(`data-ttr="${side}-total[^"]*">${result[side].score}<`))
+    const count = createBattleCount(result)
+    const strip = () => renderToStaticMarkup(createElement(BattleStrip, { count, playerName: 'Ann', opponentName: 'Bo', title: 'Victory' }))
+    assert.doesNotMatch(strip(), /Victory/, 'the outcome waits for the count')
+    for (const side of RESOLUTION_SIDES) assert.equal(runningTotal(count.getLedger()[side]), 0)
+    let redraws = 0
+    const stop = count.subscribe(() => { redraws++ })
+    count.settle()
+    count.settle()
+    assert.equal(redraws, 1, 'a finished count stays finished')
+    stop()
+    let finished = 0
+    count.run({ root: null, fx: null, onFinished: () => { finished++ } })()
+    assert.equal(finished, 1, 'a finished count reports at once and never runs again')
+    assert.equal(redraws, 1)
+    assert.match(strip(), /battle-strip--done/)
+    assert.match(strip(), /Victory/)
+    for (const side of RESOLUTION_SIDES) {
+      assert.equal(runningTotal(count.getLedger()[side]), result[side].score)
+      assert.match(strip(), new RegExp(`data-ttr="${side}-total"><span[^>]*>${result[side].score}<`))
+      const row = renderToStaticMarkup(createElement(SetCount, { side, name: 'Ann', count }))
+      assert.match(row, /ttr--done/)
+      assert.doesNotMatch(row, new RegExp(`${side}-total`), 'only the strip holds the totals')
+      for (const faction of ['critter', 'robot', 'dragon']) {
+        assert.match(row, new RegExp(`data-ttr="${side}-${faction}-dmg">${result[side].contributions[faction]}<`))
       }
     }
     for (const side of RESOLUTION_SIDES) {

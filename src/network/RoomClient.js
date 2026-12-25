@@ -32,7 +32,8 @@ export default class RoomClient {
     this.profile = loadProfile(storage)
     this.record = null
     this.localSession = null
-    this.entering = false
+    this.entryRequest = null
+    this.resumeRequest = null
     this.listeners = new Set()
     this.socket = null
     this.retry = null
@@ -105,7 +106,11 @@ export default class RoomClient {
     catch (error) { this.emit({ error: error.message }); return }
     this.emit({ entry: { id, endpoint: base, key: randomToken(8) }, error: '' })
   }
-  cancelEntry() { this.emit({ entry: null }) }
+  cancelEntry() {
+    this.entryRequest?.abort()
+    this.entryRequest = null
+    this.emit({ entry: null })
+  }
   rename(value) {
     const name = cleanName(value)
     if (!name) return
@@ -163,11 +168,22 @@ export default class RoomClient {
   stop() {
     this.running = false
     clearTimeout(this.copiedTimer)
+    if (this.cached.entry) this.cancelEntry()
+    this.disconnect()
+  }
+  disconnect() {
+    this.resumeRequest?.abort()
+    this.resumeRequest = null
     clearTimeout(this.retry)
     clearInterval(this.heartbeat)
     this.heartbeat = null
     this.retry = null
-    if (this.socket) { this.socket.onclose = null; this.socket.close(); this.socket = null }
+    const ws = this.socket
+    if (ws) {
+      this.socket = null
+      ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null
+      ws.close()
+    }
   }
   send(value) {
     if (this.socket?.readyState !== 1) return false
@@ -176,22 +192,24 @@ export default class RoomClient {
     this.socket.send(message)
     return true
   }
-  async enter({ endpoint, name = this.profile.name, id, challenge }) {
-    if (this.entering || this.record) return
+  async enter({ key, endpoint, name = this.profile.name, id, challenge }) {
+    if (!key || key !== this.cached.entry?.key || this.entryRequest || this.record) return
     endpoint = normalizeRelay(endpoint)
     name = cleanName(name) || this.profile.name
     if (id && !ROOM_ID_PATTERN.test(id)) throw new Error('This invitation is not valid')
-    this.entering = true
-    const requestedEntry = this.cached.entry
+    const request = new AbortController()
+    this.entryRequest = request
+    const current = () => this.entryRequest === request && this.cached.entry?.key === key
     try {
       const token = randomToken()
       const response = await this.fetch(`${endpoint}/rooms${id ? `/${id}/join` : ''}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', signal: request.signal, headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, profileId: this.profile.id, token, challenge }),
       })
+      if (!current()) return
       const result = await response.json()
+      if (!current()) return
       if (!response.ok) throw new Error(result.error ?? 'Could not enter room')
-      if (requestedEntry && requestedEntry.key !== this.cached.entry?.key) return
       this.storage.setItem(RELAY_STORAGE_KEY, endpoint)
       this.save({ protocol: ROOM_PROTOCOL, endpoint, id: id || result.id, token, name,
         role: result.role ?? (id ? 'pending' : 'host'), playerId: result.playerId,
@@ -201,41 +219,56 @@ export default class RoomClient {
       if (this.running) this.connect()
       // Rooms are only created to invite someone, so the link goes straight to the clipboard.
       if (!id) this.copyInvite()
-    } finally { this.entering = false }
+    } catch (error) {
+      if (!request.signal.aborted) throw error
+    } finally {
+      if (this.entryRequest === request) this.entryRequest = null
+    }
   }
   connect() {
     if (!this.record || !this.running) return
-    clearTimeout(this.retry)
-    clearInterval(this.heartbeat)
-    if (this.socket) { this.socket.onclose = null; this.socket.close() }
+    this.disconnect()
     this.emit({ connection: 'connecting' })
     const ws = new this.Socket(`${this.record.endpoint.replace(/^http/, 'ws')}/rooms/${this.record.id}/socket`, ['crd-v1', this.record.token])
     this.socket = ws
     ws.onopen = () => {
+      if (this.socket !== ws) return
       this.backoff = 1000
       this.lastPong = Date.now()
       this.emit({ connection: 'connected', error: '', blocked: false })
       this.heartbeat = setInterval(() => {
+        if (this.socket !== ws) return
         if (Date.now() - this.lastPong > 60000) { ws.close(); return }
         this.send({ type: 'heartbeat' })
       }, 20000)
     }
     ws.onmessage = (event) => {
+      if (this.socket !== ws) return
       try { this.receive(JSON.parse(event.data)) } catch (error) { this.emit({ error: error.message }) }
     }
     ws.onerror = async () => {
+      if (this.socket !== ws || !this.record || this.resumeRequest) return
+      const { endpoint, id, token } = this.record
+      const request = new AbortController()
+      this.resumeRequest = request
+      // An error normally triggers onclose before the resume response arrives.
+      // Keep that check valid until we stop, reconnect or replace the credentials.
+      const current = () => this.resumeRequest === request && this.record?.id === id
+        && this.record.endpoint === endpoint && this.record.token === token
       this.emit({ error: 'Cannot reach the room relay. Saved game is safe.' })
-      const saved = this.record
-      if (!saved) return
       try {
-        const result = await this.fetch(`${saved.endpoint}/rooms/${saved.id}/resume`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: saved.token }),
+        const result = await this.fetch(`${endpoint}/rooms/${id}/resume`, {
+          method: 'POST', signal: request.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }),
         })
-        if ([401, 404].includes(result.status) && this.record?.token === saved.token) {
+        if ([401, 404].includes(result.status) && current()) {
           const body = await result.json()
+          if (!current()) return
           this.forget(body.error || 'Room access ended. Follow the invite to join again.')
         }
       } catch { /* A service outage keeps the saved session and normal reconnect backoff. */ }
+      finally {
+        if (this.resumeRequest === request) this.resumeRequest = null
+      }
     }
     ws.onclose = (event) => {
       if (this.socket !== ws) return

@@ -3,7 +3,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  padding: 0 4px 0 0;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--t1);
@@ -53,12 +53,14 @@
   border-radius: 5%/3.6%;
 }
 
+/* A plate on the pile's lower edge, centred, so nothing sticks out sideways. */
 .pile__count {
   position: absolute;
-  right: -7px;
-  bottom: -5px;
-  min-width: 22px;
-  height: 18px;
+  left: 50%;
+  bottom: -4px;
+  transform: translateX(-50%);
+  min-width: 24px;
+  height: 17px;
   padding: 0 5px;
   display: grid;
   place-items: center;

@@ -29,7 +29,8 @@ function iconElement(name) {
   return icon
 }
 
-export function createResolutionRunner({ root, fx, getSpeed, update, sides = RESOLUTION_SIDES, opponentSides = OTHER, findCard }) {
+// `settleMs`: how long the finished count rests before `start` resolves.
+export function createResolutionRunner({ root, fx, getSpeed, update, sides = RESOLUTION_SIDES, opponentSides = OTHER, findCard, settleMs = 900 }) {
   let cancelled = false
   const timers = new Set()
   const animations = new Set()
@@ -175,10 +176,11 @@ export function createResolutionRunner({ root, fx, getSpeed, update, sides = RES
     element.className = ['ttr-banner', className].filter(Boolean).join(' ')
     element.style.color = colorOf(type)
     const center = centerOf(rect)
-    element.style.left = `${center.x}px`
-    element.style.top = `${center.y}px`
     build(element)
     fx.append(element)
+    const inside = (at, size, limit) => Math.min(Math.max(at, size / 2 + 8), limit - size / 2 - 8)
+    element.style.left = `${inside(center.x, element.offsetWidth, window.innerWidth)}px`
+    element.style.top = `${inside(center.y, element.offsetHeight, window.innerHeight)}px`
     const animation = animate(element, [
       { transform: 'translate(-50%, -50%) scale(0.3)', opacity: 0 },
       { transform: 'translate(-50%, -50%) scale(1.15)', opacity: 1, offset: 0.25 },
@@ -427,7 +429,7 @@ export function createResolutionRunner({ root, fx, getSpeed, update, sides = RES
       await wait(250)
     }
     await compare(plan)
-    await wait(900)
+    await wait(settleMs)
   }
 
   return {

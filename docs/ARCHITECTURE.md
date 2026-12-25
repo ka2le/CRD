@@ -1,5 +1,7 @@
 # Architecture
 
+See the [project brief](../PROJECT.md#current-workspace) for active defaults and the local [code map](../CODE_MAP.md) for individual modules. The dated notes below describe earlier bot and rule versions.
+
 **Dan scalar round2 adopted (creator instruction,2026-10-24):** The creator explicitly replaced Dan with the tested refreshed lookup version: `dan-draft-opening-scalar2-search128-v2`. DanBot(Hard) now uses frozen opening ranking, the exact311-entry mean-five-fold scalar round2 table from `crd-dan-scalar-round2-games-20261024-v1`, original Sven128 search on picks3–5, and unchanged shared adaptive probability preparation. No tags/denial/refitting. Native `data/dan-pairs.json` preserves all tested values; unsupported combinations in other card pools fall back to original search. Dan/David remain linked across modes and Sven stays unchanged/available. This supersedes older notes saying live Dan keeps round2 search. Future Draft comparisons/data default to this Dan; Discard stays David. Evidence:49.80%draw-half versus Sven and48.83%for oldDan on256games/arm; paired+0.98pp[-2.54,+4.49], so strength improvement remains inconclusive; solo thinking1.60xfaster/37.4%less. Adoption is user-directed, not a proof of superiority. See `../SimpleLLM/experiments/crd-dan-defaults.json` and `docs/DAN_BOT.md`. Preserve historical policies and frozen experiments; no automatic games/training/collection.
 
 **Dan/David adopted (creator instruction, 2026-10-24):** New Draft default/opponent to beat is **DanBot (Hard)**: frozen first-pick ranking, original Sven fixed128 search on picks2–5, shared adaptive probability actual preparation (chance16/depth8/12k/.15 once-only DiscardAll bonus). Discard default remains **DavidBot**, now using that same sequence resolver with its public-compatible empirical50 prepared-opponent model. Canonical native API: `src/game/researchAi.js`; profiles: sibling SimpleLLM `experiments/crd-dan-defaults.json` and `experiments/crd-discard-defaults.json`. Regular/Abilities-main v10/Bite2 for new unqualified comparisons. Keep unchanged **SvenBot (Hard)** as a secondary opponent for old-run continuity and robustness; do not optimize only against Dan/David. Dan and David are one linked UI choice; selecting Sven (or another common bot) follows across modes. Adoption is explicitly creator-directed; the64-game Dan pilot is promising, not established superiority. Historical self-play used the older round2 pair lookup and must not be relabeled Dan. Creator also authorizes training-only pair/group correlation analysis on that corpus, not a new live pair policy, neural training or automatic games.
@@ -30,7 +32,7 @@ Tabletop-only definitions live in `data/tabletop-cards.json` and are included on
 
 Reviewed 2026-10-18. CRD is a static React 19/Vite frontend with reusable JavaScript game modules. Optional browser-hosted rooms and a Cloudflare relay were added and deployed on 2026-10-20; see `MULTIPLAYER.md` for the current transport/persistence/deployment contract.
 
-## Code map
+## Selected code boundaries
 
 | Area | Responsibility |
 | --- | --- |
@@ -42,7 +44,8 @@ Reviewed 2026-10-18. CRD is a static React 19/Vite frontend with reusable JavaSc
 | `src/game/cardEvaluator.js`, `draftAi.js` | Shared heuristic scoring and choices |
 | `src/game/preBattleEffects.js`, `copyCard.js` | Preparation effect primitives and transformations |
 | `src/game/preparationState.js`, `preBattle.js` | Shared preparation decisions/state; heuristic policy/completion and compatibility exports |
-| `src/hooks/useGameSession.js` | Session reducer, settings, preparation tracking/selection, resets, orchestration |
+| `src/hooks/playSettings.js` | Preference defaults, normalization and local storage |
+| `src/hooks/useGameSession.js` | Session reducer, saved deals, preparation, resets and opponent turns |
 | `src/hooks/useDraftFlowEffects.js`, `draftMotion.js` | Timed draft transitions and motion coordination |
 | `src/hooks/useBattlePlayback.js` | Call simulator and play back history |
 | `src/components/animation/CardMotionContext.jsx` | DOM anchors, flying cards, masks |

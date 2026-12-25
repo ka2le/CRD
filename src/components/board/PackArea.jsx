@@ -2,10 +2,10 @@ import { useState } from 'react'
 import './PackArea.css'
 import CardButton from '../card/CardButton'
 import { MotionAnchor, useCardMotion } from '../animation/CardMotionContext'
-import { computeGridFit, useElementSize } from '../../hooks/useFitLayout'
+import { computeGridFit, getGridColumns, getGridPlaces, useElementSize } from '../../hooks/useFitLayout'
 import { formatDelta, getDamageDelta } from '../card/cardMeta'
 import { DEAL_STAGGER_MS } from '../../hooks/dealTiming'
-
+import { PACK_MAX_CARD_HEIGHT } from '../../hooks/tablePlan'
 
 // Cards keep their slot when neighbours are picked, like a real table.
 function usePackSlots(packKey, row) {
@@ -38,11 +38,10 @@ export default function PackArea({
   const { hiddenSlots } = useCardMotion()
   const slotUids = usePackSlots(packKey, row)
   const byUid = new Map(row.map((card) => [card.uid, card]))
-  const gap = size.width < 520 ? 6 : 12
-  const fit = computeGridFit({ width: size.width, height: size.height, count: packSize, gap, maxCardHeight: 520 })
-  const cardWidth = fit.cardWidth
-  const maxWidth = (fit.cols * cardWidth) + ((fit.cols - 1) * gap) + 1
   const slotCount = Math.max(packSize, slotUids.length)
+  const fit = computeGridFit({ width: size.width, height: size.height, count: slotCount, maxCardHeight: PACK_MAX_CARD_HEIGHT })
+  const { cardWidth } = fit
+  const places = getGridPlaces(slotCount, fit.cols)
 
   return (
     <section
@@ -50,13 +49,13 @@ export default function PackArea({
       className={['pack-area', turn ? `pack-area--turn-${turn}` : ''].filter(Boolean).join(' ')}
     >
       {cardWidth > 0 ? (
-        <div className="pack-area__grid" style={{ '--card-w': `${cardWidth}px`, gap: `${gap}px`, maxWidth: `${maxWidth}px` }}>
+        <div className="pack-area__grid" style={{ '--card-w': `${cardWidth}px`, gridTemplateColumns: getGridColumns(fit), rowGap: `${fit.gap}px` }}>
           {Array.from({ length: slotCount }).map((_, index) => {
             const uid = slotUids[index]
             const card = uid ? byUid.get(uid) : null
 
             if (!card) {
-              return <div key={`empty-${index}`} className="pack-area__slot pack-area__slot--empty" style={{ width: `${cardWidth}px` }} />
+              return <div key={`empty-${index}`} className="pack-area__slot pack-area__slot--empty" style={{ width: `${cardWidth}px`, ...places[index] }} />
             }
 
             const masked = (hiddenSlots[`draft-row::${card.uid}`] ?? 0) > 0
@@ -69,7 +68,7 @@ export default function PackArea({
                 section="draft-row"
                 slot={card.uid}
                 className="pack-area__slot"
-                style={{ width: `${cardWidth}px` }}
+                style={{ width: `${cardWidth}px`, ...places[index] }}
               >
                 <CardButton
                   card={card}

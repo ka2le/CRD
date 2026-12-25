@@ -1,14 +1,43 @@
 import { t } from '../../i18n.js'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import './HandArea.css'
 import CardButton from '../card/CardButton'
 import { MotionAnchor, useCardMotion } from '../animation/CardMotionContext'
-import { CARD_ASPECT, computeGridFit, computeRowFit, useElementSize } from '../../hooks/useFitLayout'
+import { CARD_ASPECT, computeGridFit, computeRowFit, getGridColumns, getGridPlaces, useElementSize } from '../../hooks/useFitLayout'
 import { getCardCharge } from '../card/cardMeta'
 import { SvgIcon } from '../ui/GameIcon'
 
 const ENTER_STAGGER_MS = 85
+const GLIDE_MS = 340
 const EMPTY = []
+
+// Cards that stay in the hand glide to their new place and size when others join
+// or leave. Offsets ignore running transforms, so a resize never replays it.
+function useGlide(rowRef, handKey) {
+  const lastRef = useRef(null)
+  useLayoutEffect(() => {
+    const row = rowRef.current
+    if (!row) return
+    const places = new Map()
+    for (const slot of row.children) {
+      const uid = slot.querySelector('[data-card-uid]')?.dataset.cardUid
+      if (uid) places.set(uid, { slot, x: slot.offsetLeft + slot.offsetWidth / 2, y: slot.offsetTop + slot.offsetHeight / 2, width: slot.offsetWidth })
+    }
+    const last = lastRef.current
+    lastRef.current = { handKey, places }
+    if (!last || last.handKey === handKey || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    for (const [uid, to] of places) {
+      const from = last.places.get(uid)
+      if (!from || !to.width || !to.slot.animate) continue
+      const dx = from.x - to.x
+      const dy = from.y - to.y
+      const scale = from.width / to.width
+      if (Math.abs(dx) + Math.abs(dy) < 2 && Math.abs(scale - 1) < 0.01) continue
+      to.slot.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${scale})` }, { transform: 'none' }],
+        { duration: GLIDE_MS, easing: 'cubic-bezier(.2,.8,.25,1)' })
+    }
+  })
+}
 
 export default function HandArea({
   hand = EMPTY,
@@ -40,8 +69,10 @@ export default function HandArea({
   inspectContextHand = null,
   hintFor = null,
   showEmptySlots = false,
+  nextSlotLit = false,
 }) {
   const [measureRef, size] = useElementSize()
+  const rowRef = useRef(null)
   const { hiddenSlots } = useCardMotion()
   // Cards mounting with the hand are the opening deal; later mounts are newcomers.
   const [mountedAt] = useState(() => performance.now())
@@ -53,35 +84,21 @@ export default function HandArea({
   const dimmedSet = new Set(dimmedIds)
   const selectedSet = new Set(selectedIds)
   const discardSet = new Set(discardIds)
-  const gap = size.width < 520 ? 5 : 8
-
-  let cardWidth = 0
-  let step = 0
-  let gridCols = 1
-
-  if (layout === 'grid') {
-    const fit = computeGridFit({
-      width: size.width,
-      height: size.height,
-      count: Math.max(hand.length, slots),
-      gap,
-      maxCardHeight,
-    })
-    cardWidth = fit.cardWidth
-    gridCols = fit.cols
-  } else {
-    const fit = computeRowFit({ width: size.width, count: hand.length, slots, gap, maxCardHeight })
-    cardWidth = fit.cardWidth
-    step = fit.step
-  }
+  const grid = layout === 'grid'
+  const fit = grid
+    ? computeGridFit({ width: size.width, height: size.height, count: Math.max(hand.length, slots), maxCardHeight })
+    : computeRowFit({ width: size.width, count: hand.length, slots, maxCardHeight })
+  const { cardWidth, gap, step = 0 } = fit
+  const emptySlots = showEmptySlots ? Math.max(0, slots - hand.length) : 0
+  const places = grid ? getGridPlaces(hand.length + emptySlots, fit.cols) : null
 
   const cardHeight = Math.round(cardWidth / CARD_ASPECT)
-  const overlap = layout === 'row' && step < cardWidth + gap - 0.5
+  const overlap = !grid && step < cardWidth + gap - 0.5
   const contextHand = inspectContextHand ?? hand
 
-  const rowStyle = layout === 'grid'
-    ? { '--card-w': `${cardWidth}px`, '--hand-gap': `${gap}px`, maxWidth: `${(gridCols * cardWidth) + ((gridCols - 1) * gap) + 1}px` }
-    : { '--card-w': `${cardWidth}px`, '--hand-gap': `${gap}px`, height: `${cardHeight}px` }
+  const rowStyle = { '--card-w': `${cardWidth}px`, '--hand-gap': `${gap}px`,
+    ...(grid ? { gridTemplateColumns: getGridColumns(fit) } : { height: `${cardHeight}px` }) }
+  useGlide(rowRef, hand.map((card) => card.uid).join('|'))
 
   return (
     <section
@@ -92,10 +109,10 @@ export default function HandArea({
         `hand-area--${side}`,
         className,
       ].filter(Boolean).join(' ')}
-      style={layout === 'row' ? { minHeight: `${cardHeight}px` } : undefined}
+      style={grid ? undefined : { minHeight: `${cardHeight}px` }}
     >
       {cardWidth > 0 ? (
-        <div className={['hand-area__row', overlap ? 'hand-area__row--overlap' : ''].filter(Boolean).join(' ')} style={rowStyle}>
+        <div ref={rowRef} className={['hand-area__row', overlap ? 'hand-area__row--overlap' : ''].filter(Boolean).join(' ')} style={rowStyle}>
           {hand.map((card, index) => {
             const cardHidden = hidden || hiddenIds.includes(card.uid)
             const slotKey = motionSection ? `${motionSection}::${card.uid}` : ''
@@ -112,9 +129,11 @@ export default function HandArea({
               }
               : null
             const slotStyle = {
+              '--i': index,
               width: `${cardWidth}px`,
-              marginLeft: layout === 'row' && index > 0 ? `${step - cardWidth}px` : undefined,
+              marginLeft: !grid && index > 0 ? `${step - cardWidth}px` : undefined,
               zIndex: overlap ? index + 1 : undefined,
+              ...places?.[index],
             }
 
             const button = <>
@@ -159,13 +178,13 @@ export default function HandArea({
               </MotionAnchor>
             )
           })}
-          {showEmptySlots && hand.length < slots ? Array.from({ length: slots - hand.length }).map((_, index) => (
+          {Array.from({ length: emptySlots }, (_, index) => (
             <div
               key={`empty-${index}`}
-              className="hand-area__slot hand-area__slot--empty"
-              style={{ width: `${cardWidth}px`, marginLeft: layout === 'row' && (hand.length + index) > 0 ? `${gap}px` : undefined }}
+              className={['hand-area__slot hand-area__slot--empty', nextSlotLit && index === 0 ? 'hand-area__slot--next' : ''].filter(Boolean).join(' ')}
+              style={{ width: `${cardWidth}px`, marginLeft: !grid && (hand.length + index) > 0 ? `${gap}px` : undefined, ...places?.[hand.length + index] }}
             />
-          )) : null}
+          ))}
         </div>
       ) : null}
     </section>

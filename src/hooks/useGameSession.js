@@ -1,11 +1,9 @@
 import { isDraftMode, isHiddenDraftDiscard } from '../game/draftMode.js'
 import { chooseHiddenDraftDiscardIds } from '../game/draftAi.js'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { getCoreCards } from '../game/cards.js'
 import { createTwentyCardsGame, placeLineupCard, chooseBotLineup, lockLineup, beginTwentyCardsRound, twentyCardsScore } from '../game/twentyCards.js'
 import { simulateBattle } from '../game/engine.js'
 import { resolveTabletopBattle } from '../game/tabletop.js'
-import { normalizeMonsterDeck, monsterDeckRecipe, MIN_MONSTER_DECK } from '../game/monsters.js'
 import { compatibleGameVersion } from '../network/gameCompatibility.js'
 import { createFiveHandDiscardGame, applyDiscardPhase, applyOpponentDiscardPhase } from '../game/fiveHandDiscard'
 import {
@@ -16,6 +14,7 @@ import {
   commitDraftDiscard,
   revealNextDraftPack,
 } from '../game/draftMode'
+import { DEFAULT_SETTINGS, loadStoredSettings, normalizePlaySettings, saveStoredSettings } from './playSettings.js'
 import useDraftFlowEffects from './useDraftFlowEffects'
 import { initializeLocalMultiplayer, isLocalMultiplayer, localMultiplayerView, reduceLocalMultiplayer } from '../game/localMultiplayer.js'
 import { startDraftPickFlight } from './draftMotion'
@@ -27,26 +26,17 @@ import {
 import { applyPreparationAction, createPreparationState, preparationDiscardPatch } from '../game/preparationState'
 import { chooseDiscardIds } from '../game/cardEvaluator'
 import {
-  DEFAULT_OPPONENT_AI, isSearchOpponentAi, normalizeOpponentSettings, requestOpponentPreparation, requestOpponentSearchAction, requestOpponentLineup,
+  isSearchOpponentAi, normalizeOpponentSettings, requestOpponentPreparation, requestOpponentSearchAction, requestOpponentLineup,
 } from '../game/opponentAi'
-import { getTabletopChoice, getTabletopHandKey, getCardTabletopTypes, normalizeTabletopRules, normalizePlayableTabletopRules } from '../game/tabletop'
+import { getTabletopChoice, getTabletopHandKey, getCardTabletopTypes, normalizeTabletopRules } from '../game/tabletop'
 import { createDevScenario, DEV_SCENARIO_NAMES } from '../game/devScenarios'
 import {
   GAME_ZONE_KEYS, PREPARATION_ZONE_KEYS, getTestDeckZones, moveTestCardToTop, swapTestCards,
 } from '../game/testDeck'
 
-const STORAGE_KEY = 'crd-dev-settings-v1'
-const SESSION_STORAGE_KEY = 'crd-local-game-v1'
+export { normalizePlaySettings }
 
-const DEFAULT_SETTINGS = {
-  gameMode: 'draft',
-  showOpponentCards: true,
-  wildDeck: false,
-  tabletop: 'abilities-new-cards',
-  testing: false,
-  secretCard: false,
-  opponentAi: DEFAULT_OPPONENT_AI,
-}
+const SESSION_STORAGE_KEY = 'crd-local-game-v1'
 
 // Settings that change tools/visibility only and must not deal a new game.
 const NON_RESETTING_SETTINGS = ['testing']
@@ -66,47 +56,6 @@ function createSessionTiming(overrides = {}) {
   return {
     ...DEFAULT_SESSION_TIMING,
     ...overrides,
-  }
-}
-
-export function normalizePlaySettings(settings, patch = {}) {
-  const testing = Boolean(patch.testing ?? settings.testing)
-  const mode = patch.gameMode ?? settings.gameMode ?? 'draft'
-  const gameMode = ['draft', '6draft', 'five-hand-discard', '20cards'].includes(mode) && (testing || mode !== '20cards') ? mode : 'draft'
-  const secretCard = testing && gameMode === 'draft' && Boolean(patch.secretCard ?? settings.secretCard)
-  const specialMode = secretCard || gameMode === '20cards'
-  const next = normalizeOpponentSettings(settings, {
-    ...patch,
-    testing, gameMode, secretCard,
-    ...(!testing ? { tabletop: 'abilities-new-cards', wildDeck: false, showOpponentCards: true } : {}),
-  })
-  next.tabletop = normalizePlayableTabletopRules(next.tabletop)
-  if (next.monsterDeck !== undefined) {
-    const definitions = getCoreCards({ tabletop: 'monsters', includeDisabled: true })
-    const clean = normalizeMonsterDeck(next.monsterDeck, definitions)
-    const valid = monsterDeckRecipe(definitions, { monsterDeck: clean, wildDeck: next.wildDeck }).total >= MIN_MONSTER_DECK
-    const enoughForMode = !specialMode || monsterDeckRecipe(definitions, { monsterDeck: clean, wildDeck: next.wildDeck }).total >= 40
-    const counts = valid && enoughForMode ? clean : {}
-    if (JSON.stringify(counts) !== JSON.stringify(next.monsterDeck)) next.monsterDeck = counts
-  }
-  return next
-}
-
-function loadStoredSettings() {
-  if (typeof window === 'undefined') return normalizePlaySettings(DEFAULT_SETTINGS)
-
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (!raw) return normalizePlaySettings(DEFAULT_SETTINGS)
-
-    const parsed = JSON.parse(raw)
-    return normalizePlaySettings({
-      ...DEFAULT_SETTINGS,
-      ...parsed,
-      tabletop: normalizePlayableTabletopRules(parsed.tabletop ?? DEFAULT_SETTINGS.tabletop),
-    })
-  } catch {
-    return normalizePlaySettings(DEFAULT_SETTINGS)
   }
 }
 
@@ -1083,12 +1032,7 @@ export default function useGameSession({ animateCardMove, getAnchorRect, maskSlo
   const battleKey = `${battleInstance}-${gameSessionKey}`
 
   useEffect(() => {
-    if (typeof window === 'undefined') return
-
-    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      ...settings,
-      gameMode,
-    })) } catch { /* Storage can be unavailable in private browsing. */ }
+    saveStoredSettings(settings, gameMode)
   }, [settings, gameMode])
 
   const clearSequenceTimeouts = useCallback(() => {
@@ -1409,10 +1353,7 @@ export default function useGameSession({ animateCardMove, getAnchorRect, maskSlo
     let timeoutId = null
     const startedAt = performance.now()
     const decide = searchOpponent
-      ? requestOpponentSearchAction(game, settings.opponentAi, { config: settings, signal: controller.signal,
-        onProgress: ({ completed, total }) => {
-          if (!cancelled) setAiFeedback({ key: opponentDecisionKey, completed, total, pass: (game.opponentDiscardsUsed ?? 0) + 1 })
-        } })
+      ? requestOpponentSearchAction(game, settings.opponentAi, { config: settings, signal: controller.signal })
       : Promise.resolve(null)
     decide.then((choice) => {
       if (cancelled) return
@@ -1497,7 +1438,7 @@ export default function useGameSession({ animateCardMove, getAnchorRect, maskSlo
     seeThirdRound: () => dispatch({ type: 'SEE_THIRD_ROUND', opponentType: online || localMultiplayer
       ? getTabletopChoice({ ...preBattle, playerHand: preBattle.opponentHand, tabletopChoice: session.otherUi?.tabletopChoice }).selectedType : null }),
     opponentAiFeedback: aiFeedback?.error && [opponentDecisionKey, opponentSearchKey].includes(aiFeedback.key)
-      ? aiFeedback : awaitingDiscardDecision && aiFeedback?.key === opponentDecisionKey ? aiFeedback : null,
+      ? aiFeedback : null,
     retryOpponentAi: () => { setAiFeedback(null); setAiRetry((count) => count + 1) },
     online,
     localMultiplayer,

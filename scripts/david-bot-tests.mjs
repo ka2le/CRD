@@ -96,6 +96,7 @@ test('David worker reports progress, completes, surfaces failure and cancels on 
   try {
     let progress
     const pending = requestDavidAction({}, { onProgress: (p) => { progress = p.completed } })
+    assert.equal(instance.message.reportProgress, true)
     instance.onmessage({ data: { kind: 'progress', completed: 5, total: 32 } })
     assert.equal(progress, 5)
     instance.onmessage({ data: { kind: 'result', action: { type: 'discard', selectedIds: [] } } })
@@ -103,6 +104,7 @@ test('David worker reports progress, completes, surfaces failure and cancels on 
     assert.ok(instance.terminated)
     const controller = new AbortController()
     const aborted = requestDavidAction({}, { signal: controller.signal })
+    assert.equal(instance.message.reportProgress, false)
     controller.abort()
     await assert.rejects(aborted, { name: 'AbortError' })
     assert.ok(instance.terminated)
@@ -112,4 +114,26 @@ test('David worker reports progress, completes, surfaces failure and cancels on 
     const early = new AbortController(); early.abort()
     await assert.rejects(requestDavidAction({}, { signal: early.signal }), { name: 'AbortError' })
   } finally { globalThis.Worker = saved }
+})
+
+test('David worker returns the same choice with and without progress messages', async () => {
+  const { game, actor: side, config } = createHeadlessGame({
+    mode: 'five-hand-discard', tabletop: 'abilities-main', wildDeck: false, seed: 24119, control: 'both',
+  })
+  const saved = globalThis.self
+  const messages = []
+  globalThis.self = { postMessage: message => messages.push(message) }
+  try {
+    await import('../src/game/davidBot.worker.js')
+    await self.onmessage({ data: { game, side, config } })
+    assert.equal(messages.length, 1)
+    const result = messages.pop()
+    assert.equal(result.kind, 'result')
+    await self.onmessage({ data: { game, side, config, reportProgress: true } })
+    assert.deepEqual(messages.pop(), result)
+    assert.ok(messages.length > 0)
+    messages.forEach((message, index) => {
+      assert.deepEqual(message, { kind: 'progress', completed: index + 1, total: messages.length })
+    })
+  } finally { globalThis.self = saved }
 })

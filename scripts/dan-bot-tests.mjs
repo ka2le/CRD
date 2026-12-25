@@ -5,6 +5,7 @@ import { chooseFastPreparation, completeFastPreparation } from '../src/game/fast
 import sharedModel from '../data/dan-shared-handpairs-net.json' with { type: 'json' }
 import { createLearnedHandPolicy } from '../src/game/learnedHandEvaluator.js'
 import { chooseDanDecision as chooseLegacyDanDecision } from '../src/game/legacyDanBotV6.js'
+import { chooseOpeningPriority } from '../src/game/openingPriority.js'
 import { getOpponentAiOptions, normalizeOpponentSettings, requestOpponentSearchAction, requestOpponentPreparation } from '../src/game/opponentAi.js'
 import { createHeadlessGame, stepHeadlessGame, getLegalActions, chooseHeadlessBaselineAction } from '../src/game/headlessGame.js'
 import { applyPreparationAction } from '../src/game/preparationState.js'
@@ -33,7 +34,7 @@ test('Dan/David are linked and Sven follows both modes across reloads', () => {
   assert.equal(getResearchAiProfile('five-hand-discard').preparationVersion, 'david-preparation-adaptive-probability-unbiased-v2')
 })
 
-test('v10 uses shared picks2–4, v6 opening and the tested discard-six fifth-pick planner', () => {
+test('v11 uses shared picks2–4, shared opening and the tested discard-six fifth-pick planner', () => {
   let s = createHeadlessGame({ mode: 'draft', tabletop: 'abilities-main', wildDeck: false, control: 'both', seed: 42 })
   const roots = []
   while (!s.preparation) {
@@ -41,8 +42,8 @@ test('v10 uses shared picks2–4, v6 opening and the tested discard-six fifth-pi
     const before = JSON.stringify(s)
     const result = chooseDanDecision(s.game, s.actor, { seed: 42 })
     const neural = [2,3,4].includes(size)
-    const independent = neural ? createLearnedHandPolicy({ ...sharedModel, hand_size: size }).choose(s.game, s.actor) : size===1 ? chooseLegacyDanDecision(s.game, s.actor, { seed: 42 }) : null
-    assert.equal(result.version, 'dan-draft-shared234-discard6lookup-opponentfirst5-twoorderprep-v10')
+    const independent = neural ? createLearnedHandPolicy({ ...sharedModel, hand_size: size }).choose(s.game, s.actor) : size===1 ? chooseOpeningPriority(s.game, s.actor) : null
+    assert.equal(result.version, 'dan-draft-shared234-sven2000-opening-discard6lookup-v11')
     assert.equal(result.stage, neural ? `neural-round${size}` : size===1 ? 'opening-ranking' : 'opponent-first-round5')
     if (neural) assert.equal(result.checkpointSha256, sharedModel.checkpoint_sha256)
     assert.equal(result.samples, 0)

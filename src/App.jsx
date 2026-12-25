@@ -1,6 +1,6 @@
 import { t, useLanguage } from './i18n.js'
 import { isDraftMode, isHiddenDraftDiscard, draftPickCount } from './game/draftMode.js'
-import { useLayoutEffect, useMemo, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { CardMotionProvider, useCardMotion } from './components/animation/CardMotionContext'
 import ImagePreloader from './components/card/ImagePreloader'
 import './App.css'
@@ -14,9 +14,9 @@ import ShuffleIntro from './components/board/ShuffleIntro'
 import BattleArena from './components/battle/BattleArena'
 import BattleOverlay from './components/battle/BattleOverlay'
 import TabletopScore from './components/battle/TabletopScore'
-import TabletopResolution from './components/battle/TabletopResolution'
+import BattleStrip, { ContinueButton, CountControls, SetCount } from './components/battle/BattleStrip'
+import { useBattleCount } from './components/battle/battleCount'
 import useBattleAnimationSetting from './hooks/useBattleAnimationSetting'
-import { canAnimateTabletopResolution } from './game/tabletopResolution'
 import InfoOverlay from './components/overlay/InfoOverlay'
 import LocalHandoff from './components/overlay/LocalHandoff'
 import CardInspectProvider from './components/overlay/CardInspect'
@@ -26,7 +26,8 @@ import ScoreSheet from './components/overlay/ScoreSheet'
 import CollectionSheet from './components/overlay/CollectionSheet'
 import FactionPicker from './components/overlay/FactionPicker'
 import TestDeckSheet from './components/overlay/TestDeckSheet'
-import SideRail, { Pips } from './components/hud/SideRail'
+import SideRail, { AverageChip, Pips, StatChips } from './components/hud/SideRail'
+import SetRow from './components/hud/SetRow'
 import { GameIcon, SvgIcon } from './components/ui/GameIcon'
 import useBattlePlayback from './hooks/useBattlePlayback'
 import useGameSession from './hooks/useGameSession'
@@ -37,6 +38,7 @@ import PlayerIdentity from './components/hud/PlayerIdentity'
 import RoomButtons from './components/hud/RoomButtons'
 import { EmoteBubble, EmotePicker } from './components/hud/Emotes'
 import { useElementSize } from './hooks/useFitLayout'
+import { planHandRows } from './hooks/tablePlan'
 import { SHUFFLE_LEAD_MS, getPackDealMs } from './hooks/dealTiming'
 import { getHandStats } from './game/engine'
 import { getHandAverageDamage } from './game/cardEvaluator'
@@ -153,10 +155,12 @@ function AppContent({ onBossBattle }) {
   })
   // Tabletop scores count up on the table first; the result waits for that.
   const [tabletopCountedKey, setTabletopCountedKey] = useState(null)
-  const tabletopLedger = Boolean(settings.tabletop && canAnimateTabletopResolution(battleResult))
-  const tabletopCounting = tabletopLedger && battleAnimation && tabletopCountedKey !== battleKey
+  const battleCount = useBattleCount(battleKey, settings.tabletop ? battleResult : null)
+  const tabletopCounting = Boolean(battleCount && battleAnimation && tabletopCountedKey !== battleKey)
 
   const [tableRef, tableSize] = useElementSize()
+  const [topRailRef, topRailSize] = useElementSize()
+  const [bottomRailRef, bottomRailSize] = useElementSize()
   const [dismissedResultKey, setDismissedResultKey] = useState(null)
   const [helpOpen, setHelpOpen] = useState(false)
   const [scoreOpen, setScoreOpen] = useState(false)
@@ -178,11 +182,7 @@ function AppContent({ onBossBattle }) {
 
   const playerHand = battleStarted ? (battlePlayback?.playerHand ?? resolvedPlayerHand) : resolvedPlayerHand
   const opponentHand = battleStarted ? (battlePlayback?.opponentHand ?? resolvedOpponentHand) : resolvedOpponentHand
-  const playerStats = useMemo(() => getHandStats(playerHand), [playerHand])
   const opponentVisibleHand = !battleStarted && game.secretCard ? opponentHand.filter(card => !card.secret) : opponentHand
-  const opponentStats = getHandStats(opponentVisibleHand)
-  const playerAverage = useMemo(() => getHandAverageDamage(playerHand), [playerHand])
-  const opponentAverage = getHandAverageDamage(opponentVisibleHand)
 
   const privateLocalTurn = session.localMultiplayer && !battleStarted && !session.localPlay.showAll
     && (sixDraftPrivate || game.mode === 'five-hand-discard' || game.mode === '20cards' || game.secretOpening || game.phase === 'battle-ready')
@@ -220,10 +220,17 @@ function AppContent({ onBossBattle }) {
     : rivalMember?.name ?? (session.online ? t('Player two') : getOpponentAiName(settings.opponentAi))
   const draftTurn = game.phase === 'draft-player-pick' && (canPickDraftCard || spectating)
     ? 'player' : game.phase === 'draft-opponent-thinking' ? 'opponent' : null
-  const draftTurnLabel = draftTurn === 'player'
-    ? (spectating || session.localMultiplayer ? t("{0}'s turn", playerName) : t('Your turn'))
-    : draftTurn === 'opponent' ? t("{0}'s turn", opponentName)
-      : game.phase === 'draft-player-pick' ? t('Waiting to connect') : t('Next pack')
+  const ownTurnText = spectating || session.localMultiplayer ? t("{0}'s turn", playerName) : t('Your turn')
+  const rivalTurnText = t("{0}'s turn", opponentName)
+  const draftTurnLabel = draftTurn === 'player' ? ownTurnText : draftTurn === 'opponent' ? rivalTurnText
+    : game.phase === 'draft-player-pick' ? t('Waiting to connect') : t('Next pack')
+  // A deciding round names the winner of the match; otherwise the result is this battle's.
+  const outcome = matchScore?.complete && !game.optionalRound ? matchScore.winner : battleResult?.winner
+  const outcomeByName = (spectating || session.localMultiplayer) && outcome && outcome !== 'tie'
+  const outcomeTitle = outcomeByName ? t('{0} wins', outcome === 'player' ? playerName : opponentName) : t(RESULT_LABELS[outcome] ?? '')
+  const outcomeNote = matchScore
+    ? `${game.optionalRound ? t('Round 3 · Match won by {0}', matchScore.winner === 'player' ? playerName : opponentName) : matchScore.complete ? t('Match') : t('Round')} · ${matchScore.player} – ${matchScore.opponent}`
+    : battleCount?.plan.tiebreak ? t('Critters win ties') : null
   const winnerName = winner === 'player' ? playerName : winner === 'opponent' ? opponentName : ''
   const resultLabel = winner === 'tie' ? t('Draw') : winnerName ? `${spectating || session.localMultiplayer ? '' : `${t(RESULT_LABELS[winner])} · `}${t('{0} wins', winnerName)}` : ''
   function winsFor(member) {
@@ -248,9 +255,10 @@ function AppContent({ onBossBattle }) {
     connected={!session.online || (room.connection === 'connected' && Boolean(rivalMember?.connected))} />
   const dealLeadMs = isDraftMode(game.mode) ? (game.packNumber === 1 ? SHUFFLE_LEAD_MS : 0) : SHUFFLE_LEAD_MS
 
-  // Row hands are capped relative to the table so the centre keeps the space.
-  const tableHeight = tableSize.height || 700
-  const rowHandCap = Math.round(tableHeight * (layout === 'draft' ? 0.165 : 0.2))
+  // The cards that matter are sized first; the two small hands share what is left.
+  const packSize = game.secretOpening ? 5 : game.packSize ?? 5
+  const rowHeights = planHandRows({ layout, ...tableSize, railHeight: topRailSize.height + bottomRailSize.height,
+    count: layout === 'draft' ? packSize : Math.max(playerHand.length, handSlots), opponentHidden })
   const impactMs = clamp(Math.round(roundIntervalMs * 0.9), 320, 900)
 
   const playerBattleValues = battleStarted ? mapBattleValues(battlePlayback?.playerBursts) : null
@@ -278,6 +286,9 @@ function AppContent({ onBossBattle }) {
 
   const piles = (
     <div className="table__piles">
+      {game.mode === 'five-hand-discard' && !isPreBattleReady ? <Pips total={2}
+        current={discardPhase ? game.playerDiscardsUsed + 1 : game.playerDiscardsUsed}
+        done={opponentDiscarding ? game.playerDiscardsUsed - 1 : game.playerDiscardsUsed} /> : null}
       <Pile
         kind="deck"
         sections={DECK_SECTIONS}
@@ -301,15 +312,16 @@ function AppContent({ onBossBattle }) {
   let primaryAction = null
   if (layout === 'focus' && !localHandoff) {
     if (preparationDiscardPending) {
-      primaryAction = <div className="table__discard-actions">
-        {damageDiscard ? <button type="button" className="ui-button table__action" disabled={session.onlineBlocked} onClick={session.cancelPreparationDiscard}>{t('Cancel')}</button> : null}
+      primaryAction = <>
+        {damageDiscard ? <button type="button" className="ui-button ui-button--icon table__action" disabled={session.onlineBlocked}
+          onClick={session.cancelPreparationDiscard} aria-label={t('Cancel')} title={t('Cancel')}><SvgIcon name="close" /></button> : null}
         <button type="button" className="ui-button ui-button--primary table__action"
           disabled={session.onlineBlocked || (!damageDiscard && preparationDiscardSelected.length !== preparationDiscardPending.remaining)}
           onClick={session.submitPreparationDiscard}>
-          <SvgIcon name="check" /><span>{t('Accept')} {damageDiscard && preparationDiscardSelected.includes(preparationDiscardPending.sourceUid) ? 0 : preparationDiscardSelected.length}{!damageDiscard ? `/${preparationDiscardPending.remaining}` : null}</span>
+          {!damageDiscard ? <SvgIcon name="check" /> : null}<span>{t('Accept')} {damageDiscard && preparationDiscardSelected.includes(preparationDiscardPending.sourceUid) ? 0 : preparationDiscardSelected.length}{!damageDiscard ? `/${preparationDiscardPending.remaining}` : null}</span>
           {damageDiscard ? <GameIcon name="damage" /> : null}
         </button>
-      </div>
+      </>
     } else if (opponentDiscarding) {
       primaryAction = (
         <button type="button" className="ui-button ui-button--primary table__action" disabled>
@@ -326,15 +338,16 @@ function AppContent({ onBossBattle }) {
         </button>
       )
     } else {
+      const needsType = choosingTabletopType && tabletopChoice.needsChoice
       primaryAction = (
         <button
           type="button"
-          className="ui-button ui-button--primary table__action table__action--battle"
+          className={['ui-button ui-button--primary table__action', needsType ? 'table__action--ask' : ''].filter(Boolean).join(' ')}
           onClick={handlePrimaryAction}
-          disabled={!canStartBattle || isRecyclePicking || (choosingTabletopType && tabletopChoice.needsChoice)}
+          disabled={!canStartBattle || isRecyclePicking || needsType}
         >
-          <SvgIcon name="swords" />
-          <span>{choosingTabletopType && tabletopChoice.needsChoice ? t('Choose type') : (opponentPreparing ? t('Waiting') : session.localMultiplayer ? t('Ready') : t('Battle'))}</span>
+          {needsType ? null : <SvgIcon name="swords" />}
+          <span>{needsType ? t('Choose type') : (opponentPreparing ? t('Waiting') : session.localMultiplayer ? t('Ready') : t('Battle'))}</span>
         </button>
       )
     }
@@ -350,10 +363,35 @@ function AppContent({ onBossBattle }) {
     )
   }
 
-  const phasePips = isDraftMode(game.mode)
-    ? <Pips total={draftPickCount(game)} current={game.phase === 'battle-ready' || hiddenDraftDiscard ? draftPickCount(game) + 1 : game.packNumber} done={game.phase === 'battle-ready' || hiddenDraftDiscard ? draftPickCount(game) : game.packNumber - 1} />
-    : game.mode === '20cards' ? <span className="match-score">{t('Round')} {game.roundIndex + 1} · {matchScore.player} – {matchScore.opponent}</span>
-    : <Pips total={2} current={discardPhase ? game.playerDiscardsUsed + 1 : (opponentDiscarding ? game.playerDiscardsUsed : 3)} done={opponentDiscarding ? game.playerDiscardsUsed - 1 : game.playerDiscardsUsed} />
+  if (localHandoff) {
+    primaryAction = (
+      <button type="button" className="ui-button ui-button--primary table__action" onClick={session.revealLocalTurn}>
+        <SvgIcon name="eye" /><span>{t('Reveal')}</span>
+      </button>
+    )
+  }
+
+  if (battleFinished) {
+    const guest = session.online && room.record?.role !== 'host'
+    primaryAction = <ContinueButton key={battleKey} icon={guest ? 'online' : nextRoundAvailable ? 'swords' : 'replay'}
+      label={guest ? t('Room controls') : nextRoundAvailable ? t('Next round') : t('Play again')}
+      onClick={guest ? () => setRoomOpen(true) : handleMatchContinue} />
+  }
+
+  // The confirm place is never empty in the draft: it counts the packs until there is something to confirm.
+  const packPlate = layout === 'draft' ? <div className="table__pack">
+    <span>{t('Pack {0} of {1}', game.packNumber, draftPickCount(game))}</span>
+    <Pips total={draftPickCount(game)} current={game.packNumber} done={game.packNumber - 1} />
+  </div> : null
+
+  // What each set is worth right now, in its player's row. A hidden hand keeps its numbers to itself.
+  function setFor(hand, chosenType = null) {
+    if (settings.tabletop) return <SetRow hand={hand} chosenType={chosenType} />
+    return <div className="set-row">
+      <StatChips stats={getHandStats(hand)} compact={battleStarted} />
+      {battleStarted ? null : <AverageChip value={getHandAverageDamage(hand)} />}
+    </div>
+  }
 
   const opponentHandProps = {
     hand: privateLocalTurn && isPreBattleReady ? game.opponentHand : opponentHand,
@@ -367,7 +405,8 @@ function AppContent({ onBossBattle }) {
     activationKey: battleStarted ? (battlePlayback?.activationTick ?? 0) : 0,
     battleValuesById: opponentBattleValues,
     battleRound,
-    defeated: winner === 'player' && !resultDismissed,
+    defeated: !battleCount && winner === 'player' && !resultDismissed,
+    className: battleCount && winner === 'opponent' ? 'hand-area--won' : '',
     cardsDisabled: true,
     animateOnMount: !game.devScenario && !session.localMultiplayer,
     enterFromSection: game.devScenario || session.localMultiplayer ? null : 'draw-deck',
@@ -405,7 +444,8 @@ function AppContent({ onBossBattle }) {
     activationKey: battleStarted ? (battlePlayback?.activationTick ?? 0) : 0,
     battleValuesById: playerBattleValues,
     battleRound,
-    defeated: winner === 'opponent' && !resultDismissed,
+    defeated: !battleCount && winner === 'opponent' && !resultDismissed,
+    className: battleCount && winner === 'player' ? 'hand-area--won' : '',
     animateOnMount: !game.devScenario && !session.localMultiplayer,
     enterFromSection: game.devScenario || session.localMultiplayer ? null : 'draw-deck',
     enterBaseDelayMs: dealLeadMs,
@@ -430,11 +470,10 @@ function AppContent({ onBossBattle }) {
       <main ref={tableRef} className={['table', `table--${layout}`].join(' ')}>
         <SideRail
           side="opponent"
+          rootRef={topRailRef}
           identity={topIdentity}
-          stats={opponentHidden ? {} : opponentStats}
-          hideStats={opponentHidden}
-          average={layout === 'battle' || opponentHidden ? null : opponentAverage}
-          tabletop={settings.tabletop}
+          set={battleCount ? <SetCount side="opponent" name={opponentName} count={battleCount} />
+            : opponentHidden || lineupPhase ? null : setFor(opponentVisibleHand)}
           health={battleStarted && !settings.tabletop ? (battlePlayback?.opponentHealth ?? BATTLE_HEALTH) : null}
           lost={opponentLost}
           hitTick={damageFlash?.tick ?? null}
@@ -442,10 +481,11 @@ function AppContent({ onBossBattle }) {
           blocked={damageFlash?.opponentBlocked ?? 0}
           turn={layout === 'draft' ? draftTurn === 'opponent' : opponentThinking}
           turnLabel={layout === 'draft' && draftTurn === 'opponent' ? draftTurnLabel : null}
+          turnSpace={layout === 'draft' ? rivalTurnText : null}
           winner={winner}
         >
           <EmoteBubble emote={emoteSide === 'opponent' ? emote : null} side="opponent" />
-          {layout !== 'battle' || matchScore ? phasePips : null}
+          {matchScore ? <span className="match-score">{t('Round')} {game.roundIndex + 1} · {matchScore.player} – {matchScore.opponent}</span> : null}
           {!session.localMultiplayer ? <RoomButtons room={room} onOpenRoom={() => setRoomOpen(true)} /> : null}
           {session.localMultiplayer && layout === 'focus' ? <button type="button" className="ui-button local-visibility"
             onClick={session.toggleLocalShowAll} aria-pressed={session.localPlay.showAll}>
@@ -482,13 +522,14 @@ function AppContent({ onBossBattle }) {
             key={`opp-${layout === 'battle' ? 'grid' : 'row'}`}
             {...opponentHandProps}
             layout={layout === 'battle' ? 'grid' : 'row'}
-            maxCardHeight={layout === 'battle' ? Infinity : rowHandCap}
+            maxCardHeight={layout === 'battle' ? Infinity : rowHeights.opponent}
             showEmptySlots={layout === 'draft'}
+            nextSlotLit={draftTurn === 'opponent'}
           />
         </div>
 
         <div className="table__zone table__zone--center">
-          {session.localMultiplayer && layout === 'draft' ? <div className="local-turn-notice" role="status"
+          {session.localMultiplayer && layout === 'draft' ? <div className={`local-turn-notice local-turn-notice--${draftTurn ?? 'player'}`} role="status"
             key={`${dealId}-${game.packNumber}-${game.picksThisPack}-${localSeat}`}>
             <GameIcon name="copy" /><span>{t('{0}’s turn', draftTurn === 'opponent' ? opponentName : playerName)}</span>
           </div> : null}
@@ -500,7 +541,7 @@ function AppContent({ onBossBattle }) {
           {layout === 'draft' && !localHandoff && !(game.secretOpening && opponentThinking) ? (
             <PackArea
               packKey={`${dealId}-${game.packNumber}-${game.secretOpening ? localSeat ?? 'secret' : 'public'}`}
-              packSize={game.secretOpening ? 5 : game.packSize ?? 5}
+              packSize={packSize}
               row={game.draftRow}
               onPick={handleDraftPick}
               canPick={canPickDraftCard}
@@ -515,25 +556,20 @@ function AppContent({ onBossBattle }) {
           {layout === 'focus' ? (
             <HandArea key="player-focus" {...playerHandProps} layout="grid" />
           ) : null}
-          {choosingTabletopType && !localHandoff ? (
-            <div className="tabletop-choice" role="status">
-              {tabletopChoice.selectedType ? <span className="tabletop-choice__selected">{t('Main type')} <GameIcon name={tabletopChoice.selectedType} /></span> : <span>{t('Choose your main damage type: tap a highlighted card')}</span>}
-            </div>
-          ) : null}
-          {layout === 'battle' && settings.tabletop && tabletopLedger ? (
-            <TabletopResolution
+          {battleCount ? (
+            <BattleStrip
               key={battleKey}
-              result={battleResult}
+              count={battleCount}
               animate={battleAnimation}
-              finished={battleFinished}
               playerName={playerName}
               opponentName={opponentName}
-              resultLabel={resultLabel}
-              onShowResult={() => setDismissedResultKey(null)}
+              title={outcomeTitle}
+              titleIsName={Boolean(outcomeByName)}
+              note={outcomeNote}
               onFinished={() => setTabletopCountedKey(battleKey)}
             />
           ) : null}
-          {layout === 'battle' && settings.tabletop && !tabletopLedger ? (
+          {layout === 'battle' && settings.tabletop && !battleCount ? (
             <TabletopScore result={battleResult} resultLabel={resultLabel} onShowResult={() => setDismissedResultKey(null)} />
           ) : null}
           {layout === 'battle' && !settings.tabletop ? (
@@ -557,19 +593,27 @@ function AppContent({ onBossBattle }) {
               key={`player-${layout}`}
               {...playerHandProps}
               layout={layout === 'battle' ? 'grid' : 'row'}
-              maxCardHeight={layout === 'battle' ? Infinity : rowHandCap}
+              maxCardHeight={layout === 'battle' ? Infinity : rowHeights.player}
               showEmptySlots={layout === 'draft'}
+              nextSlotLit={draftTurn === 'player'}
             />
           </div>
         ) : null}
 
         <SideRail
           side="player"
+          rootRef={bottomRailRef}
           identity={bottomIdentity}
-          stats={playerStats}
-          hideStats={localHandoff}
-          average={layout === 'battle' || localHandoff ? null : playerAverage}
-          tabletop={settings.tabletop}
+          set={battleCount ? <SetCount side="player" name={playerName} count={battleCount} />
+            : lineupPhase ? null : localHandoff ? <div className="set-row" />
+            : setFor(playerHandProps.hiddenIds.length ? playerHand.filter((card) => !playerHandProps.hiddenIds.includes(card.uid)) : playerHand, tabletopChoice.selectedType)}
+          center={choosingTabletopType && !localHandoff ? (
+            <div className="tabletop-choice" role="status">
+              {tabletopChoice.selectedType
+                ? <span className="tabletop-choice__selected">{t('Main type')} <GameIcon name={tabletopChoice.selectedType} title={t(tabletopChoice.selectedType)} /></span>
+                : <span>{t('Tap a highlighted card')}</span>}
+            </div>
+          ) : null}
           health={battleStarted && !settings.tabletop ? (battlePlayback?.playerHealth ?? BATTLE_HEALTH) : null}
           lost={playerLost}
           hitTick={damageFlash?.tick ?? null}
@@ -577,15 +621,14 @@ function AppContent({ onBossBattle }) {
           blocked={damageFlash?.playerBlocked ?? 0}
           turn={layout === 'draft' ? draftTurn === 'player' : playerTurn}
           turnLabel={layout === 'draft' && draftTurn !== 'opponent' ? draftTurnLabel : null}
+          turnSpace={layout === 'draft' ? ownTurnText : null}
           winner={winner}
-          crowded={Boolean(primaryAction)}
         >
           <EmoteBubble emote={emoteSide === 'player' ? emote : null} side="player" />
           {layout !== 'battle' ? piles : null}
           {setAsideCards.length ? <Pile kind="discard" sections={[]} count={setAsideCards.length}
             topCard={setAsideCards[setAsideCards.length - 1]} label={t('Set aside')} title={t('Set aside')}
             onOpen={() => setSetAsideOpen(true)} /> : null}
-          {primaryAction}
           {battleFinished && session.replayPreparation ? (
             <button type="button" className="ui-button ui-button--icon table__action" onClick={session.replayPreparation}
               aria-label={t('Replay from preparation')} title={t('Replay from preparation (testing)')}>
@@ -597,17 +640,14 @@ function AppContent({ onBossBattle }) {
               <SvgIcon name="eye" /><span>{t('See round 3')}</span>
             </button>
           ) : null}
-          {battleFinished && (!session.online || room.record?.role === 'host') ? (
-            <button type="button" className="ui-button ui-button--primary table__action" onClick={handleMatchContinue}>
-              <SvgIcon name="replay" />
-              <span>{nextRoundAvailable ? t('Next round') : t('Again')}</span>
-            </button>
-          ) : null}
+          <div className="table__confirm">
+            {tabletopCounting ? <CountControls count={battleCount} /> : primaryAction ?? packPlate}
+          </div>
         </SideRail>
       </main>
 
       <BattleOverlay
-        visible={battleFinished && !resultDismissed}
+        visible={battleFinished && !battleCount && !resultDismissed}
         battlePlayback={battlePlayback}
         battleResult={battleResult}
         playerName={playerName}

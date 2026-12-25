@@ -1,0 +1,236 @@
+/* A set as numbers, in its player's row: stats × attacks for each faction first,
+   then the power they add up to. During the battle the count runs in the same place. */
+.set-row {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-family: var(--mono);
+  font-size: 1.05rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.set-row__cells,
+.set-row__totals {
+  display: flex;
+  align-items: center;
+}
+
+.set-row__cells { flex: none; gap: 2px; min-width: var(--cells-w, 0); }
+
+/* One line that shows power first. What does not fit wraps out of sight: the ability's
+   sign, then the shields. */
+.set-row__totals {
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 1em 12px;
+  height: 1.9em;
+  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+
+.set-cell {
+  --c: var(--neutral);
+  --deep: rgba(255, 255, 255, 0.05);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: var(--cell-w, 0);
+  height: 1.8em;
+  padding: 0 7px;
+  border-radius: 6px;
+  color: var(--t0);
+  transition: opacity 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.set-cell--critter { --c: var(--critter); --deep: var(--critter-deep); }
+.set-cell--robot { --c: var(--robot); --deep: var(--robot-deep); }
+.set-cell--dragon { --c: var(--dragon); --deep: var(--dragon-deep); }
+.set-cell--monster { --c: var(--monster); --deep: var(--monster-deep); }
+
+.set-cell > .g-icon:first-child { color: var(--c); font-size: 1.2em; }
+.set-cell--neutral { gap: 1px; min-width: 0; }
+
+.set-cell__stats,
+.set-cell__attacks,
+.set-row__value {
+  display: inline-flex;
+  align-items: center;
+  animation: set-bump 0.45s var(--ease-out);
+}
+
+/* Attacks: how many times those stats strike. */
+.set-cell__attacks { gap: 1px; margin-left: -2px; color: var(--t1); font-size: 0.82em; }
+.set-cell__attacks .g-icon,
+.set-cell--neutral .g-icon { color: var(--damage); font-size: 0.88em; }
+.set-cell--neutral .g-icon { font-size: 0.72em; }
+
+.set-cell.is-empty { opacity: 0.28; }
+
+/* The faction that leads the set, or the ones that share the lead. */
+.set-cell.is-main { background: var(--deep); box-shadow: inset 0 0 0 1px var(--c); }
+.set-cell.is-tied { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 50%, transparent); }
+
+.set-row__power,
+.set-row__shields {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.set-row__power {
+  height: 1.62em;
+  padding: 0 0.55em 0 0.42em;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--damage) 15%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--damage) 48%, transparent);
+  font-size: 1.16em;
+  font-weight: 500;
+}
+
+.set-row__power .g-icon { color: var(--damage); font-size: 0.9em; }
+.set-row__shields { gap: 4px; color: var(--shield); }
+
+/* An ability the set has earned, with the sign from its card. */
+.set-ability {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--brass-hi);
+  font-family: var(--font);
+  font-size: 0.8rem;
+  font-weight: 700;
+  animation: set-earned 0.5s var(--ease-spring);
+}
+
+.set-ability__sign,
+.set-ability__crown {
+  display: inline-grid;
+  place-items: center;
+  height: 1.7em;
+  min-width: 1.7em;
+  padding: 0 0.35em;
+  border-radius: 5px;
+  background: var(--brass);
+  color: #17120a;
+  font-family: var(--mono);
+  font-weight: 500;
+}
+
+.set-ability__crown { padding: 0.28em 0.2em; }
+
+@keyframes set-bump {
+  from { transform: scale(1.45); color: var(--brass-hi); }
+  to { transform: scale(1); }
+}
+
+@keyframes set-earned {
+  from { transform: scale(0.5); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* ---------- The count, in the same place ---------- */
+.set-row--count.ttr { padding: 0; }
+
+.set-row--count .ttr-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  filter: none;
+  opacity: 1;
+}
+
+.set-row--count .ttr-row::before { display: none; }
+.set-row--count .ttr-row.is-waiting { opacity: 0.45; }
+.set-row--count .ttr-row__cells { gap: 3px; min-width: var(--cells-w, 0); }
+.set-row--count .ttr-cell { gap: 5px; height: 1.8em; padding: 0 7px; border-radius: 6px; font-size: 1.05rem; }
+.set-row--count .ttr-cell__icon { font-size: 1.2em; }
+.set-row--count .ttr-cell__dmg { padding-left: 6px; }
+.set-row--count .ttr-cell.is-main { box-shadow: none; }
+.set-row--count .ttr-cell.is-absent { opacity: 0.22; }
+.set-row--count .ttr-sum { gap: 0.55em; font-size: 1.05rem; }
+.set-row--count .ttr-sum__base.is-plain { visibility: hidden; }
+
+/* ---------- More room: both players' numbers stand in the same columns ----------
+   Every faction has a column, and so has neutral damage, whether or not it is there.
+   The window decides, never what a row happens to hold or whose turn it is. */
+@media (min-width: 1000px) and (min-height: 521px) {
+  .set-row { --cell-w: 82px; --cells-w: 299px; }
+  .set-row--count { --cells-w: 364px; }
+  /* Two digits wide from the start, so a climbing number moves nothing beside it. */
+  .set-row--count .ttr-cell__dmg { min-width: calc(2ch + 0.8em + 9px); }
+}
+
+/* A fourth faction needs that space. */
+@media (max-width: 1519px) {
+  .set-row__cells:has(.set-cell--monster),
+  .ttr-row__cells:has(.ttr-cell--monster) { --cell-w: 0px; --cells-w: 0px; }
+}
+
+.set-ability__name { display: none; }
+
+@media (min-width: 1700px) {
+  @container rail-who (min-width: 731px) {
+    .set-ability__name { display: inline; }
+  }
+}
+
+/* ---------- Less room ----------
+   Steps follow the window, not the row, so both players' rows always take the same one. */
+@media (max-width: 1279px), (orientation: landscape) and (max-height: 520px) {
+  .set-row,
+  .set-row--count .ttr-row { gap: 10px; }
+  .set-row__totals { column-gap: 9px; }
+  .set-cell,
+  .set-row--count .ttr-cell { gap: 4px; padding: 0 5px; }
+}
+
+@media (min-width: 700px) and (max-width: 999px), (orientation: landscape) and (max-height: 520px) {
+  .set-cell.is-empty,
+  .set-row--count .ttr-cell.is-absent { display: none; }
+}
+
+@media (min-width: 700px) and (max-width: 819px) and (min-height: 521px), (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {
+  .set-cell__attacks .g-icon { display: none; }
+}
+
+@media (max-width: 699px) and (orientation: portrait), (max-width: 699px) and (min-height: 521px) {
+  .set-row { justify-content: space-between; gap: 6px; font-size: 0.9rem; }
+  .set-row__cells { gap: 1px; margin-left: -4px; }
+  /* Power ends the line, so both players' totals stand above each other. */
+  .set-row__totals { flex-direction: row-reverse; column-gap: 8px; }
+  .set-cell { gap: 3px; padding: 0 5px; }
+  .set-row--count .ttr-row { flex: 1 1 auto; justify-content: space-between; gap: 6px; }
+  .set-row--count .ttr-row__cells { gap: 1px; margin-left: -4px; }
+  .set-row--count .ttr-cell { gap: 3px; padding: 0 4px; font-size: 0.86rem; }
+  .set-row--count .ttr-cell__dmg { padding-left: 4px; }
+  .set-row--count .ttr-sum { font-size: 0.86rem; }
+}
+
+@media (min-width: 340px) and (max-width: 699px) { .set-row { --cell-w: 59px; } }
+@media (min-width: 380px) and (max-width: 699px) { .set-row { --cell-w: 64px; } }
+
+@media (max-width: 379px) {
+  .set-cell { gap: 2px; padding: 0 4px; }
+  .set-row--count .ttr-cell { padding: 0 3px; }
+}
+
+/* Four factions only fit a phone's line when the empty ones step aside. */
+@media (max-width: 699px) {
+  .set-row__cells:has(.set-cell--monster) .set-cell.is-empty,
+  .set-row--count .ttr-row__cells:has(.ttr-cell--monster) .is-absent { display: none; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .set-row,
+  .set-row--count .ttr-cell,
+  .set-row--count .ttr-sum { font-size: 0.88rem; }
+  .set-row { gap: 10px; }
+}

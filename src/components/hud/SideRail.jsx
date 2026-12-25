@@ -80,12 +80,14 @@ function HealthBar({ health, max, lost = 0, tick, side }) {
   )
 }
 
+// A player's row along the table's edge. Left: who they are and what their set is
+// worth. Middle: whose turn it is. Right: that side's piles and buttons.
+// turnSpace keeps the turn's place in both rows, so no number moves when it changes hands.
 export default function SideRail({
   side = 'player',
-  stats,
-  hideStats = false,
-  average = null,
-  tabletop = false,
+  identity = null,
+  set = null,
+  center = null,
   health = null,
   maxHealth = 21,
   lost = 0,
@@ -94,32 +96,29 @@ export default function SideRail({
   blocked = 0,
   turn = false,
   turnLabel = null,
+  turnSpace = null,
   winner = null,
-  crowded = false,
-  identity = null,
+  rootRef = null,
   children,
 }) {
   const inBattle = health !== null
 
   return (
     <div
+      ref={rootRef}
       className={[
         'side-rail',
         `side-rail--${side}`,
         turn ? 'side-rail--turn' : '',
         inBattle ? 'side-rail--battle' : '',
         winner === side ? 'side-rail--winner' : '',
-        crowded ? 'side-rail--crowded' : '',
-        identity ? 'side-rail--named' : '',
       ].filter(Boolean).join(' ')}
     >
-      {identity ? <div className="side-rail__identity">{identity}</div> : null}
-      {turnLabel ? <div className="side-rail__turn" role="status" aria-live="polite" aria-atomic="true">
-        {turn ? <span className="side-rail__turn-direction" aria-hidden="true">{side === 'player' ? '↓' : '↑'}</span> : null}
-        <strong>{turnLabel}</strong>
-      </div> : null}
       <span className="side-rail__marker" aria-hidden="true" />
-      {!hideStats ? <StatChips stats={stats} compact={inBattle} /> : null}
+      <div className="side-rail__who">
+        {identity ? <div className="side-rail__identity">{identity}</div> : null}
+        {set}
+      </div>
       {inBattle ? (
         <div className="side-rail__vitals">
           <HealthBar health={health} max={maxHealth} lost={lost} tick={hitTick} side={side} />
@@ -139,13 +138,13 @@ export default function SideRail({
             </span>
           ) : null}
         </div>
-      ) : (
-        <>
-          {average !== null ? <AverageChip value={average} tabletop={tabletop} /> : null}
-          <span className="side-rail__spacer" />
-        </>
-      )}
-      {children}
+      ) : null}
+      {turnSpace ? <span className="side-rail__turn side-rail__turn--space" data-label={turnSpace} aria-hidden="true" /> : null}
+      {turnLabel ? <div className="side-rail__turn" role="status" aria-live="polite" aria-atomic="true">
+        {turn ? <span className="side-rail__turn-direction" aria-hidden="true">{side === 'player' ? '↓' : '↑'}</span> : null}
+        <strong>{turnLabel}</strong>
+      </div> : center}
+      <div className="side-rail__right">{children}</div>
     </div>
   )
 }

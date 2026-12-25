@@ -1,10 +1,10 @@
 import { searchDavidGame } from './davidBot.js'
 
 self.onmessage = async ({ data }) => {
-  const { game, side, config } = data
+  const { game, side, config, reportProgress } = data
   try {
     const result = await searchDavidGame(game, side, config, {
-      onProgress: (progress) => self.postMessage({ kind: 'progress', ...progress }),
+      onProgress: reportProgress ? (progress) => self.postMessage({ kind: 'progress', ...progress }) : undefined,
     })
     self.postMessage({ kind: 'result', action: result.action })
   } catch (error) {

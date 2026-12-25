@@ -1,13 +1,12 @@
 import { t } from '../../i18n.js'
-import { SvgIcon } from '../ui/GameIcon'
 
+// The device changes hands: a band across the covered cards says whose turn it is.
+// The whole band reveals, and so does the button in the confirm place.
 export default function LocalHandoff({ name, onReveal }) {
   return <div className="local-handoff">
-    <button type="button" className="local-handoff__reveal ui-button"
-      aria-label={t('Reveal {0}’s hand', name)} title={t('Pass the device or look away, then reveal')}
-      onClick={onReveal}>
-      <SvgIcon name="eye" />
-      <span>{t('{0}’s turn', name)}</span>
+    <button type="button" className="local-handoff__reveal" aria-label={t('Reveal {0}’s hand', name)} onClick={onReveal}>
+      <strong>{t('{0}’s turn', name)}</strong>
+      <span>{t('Pass the device or look away, then reveal')}</span>
     </button>
   </div>
 }
