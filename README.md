@@ -1,6 +1,12 @@
 # CRD
 
-## Android release — 8 December 2026
+## Android 0.1.3
+
+The Android build now bundles the current browser game, including battle scoring on the table, updated hand layouts and multiplayer room recovery.
+
+[Download the latest release](https://github.com/ka2le/CRD/releases/latest)
+
+### Earlier release — 8 December 2026
 
 Packaging-only update: a non-debuggable APK with a higher Android version. Game rules, UI, bots and bundled web runtime are unchanged. See [verified 0.1.1 source and APK notes](RELEASE-2026-12-08.md).
 
